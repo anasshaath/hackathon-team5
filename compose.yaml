@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: mini_lms
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: replace_me
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - mini_lms_data:/var/lib/postgresql/data
+volumes:
+  mini_lms_data:
