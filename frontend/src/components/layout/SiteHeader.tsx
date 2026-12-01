@@ -47,6 +47,7 @@ export function SiteHeader() {
   }
 
   const firstName = user?.fullName.split(" ")[0];
+  const navLinks = user?.role === "admin" ? [...links, { label: "Admin", to: "/admin" }] : links;
 
   return (
     <header className="nav fixed inset-x-0 top-0 z-10 h-14 border-b border-border bg-background sm:h-[72px]">
@@ -67,7 +68,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-          {links.map((l) => {
+          {navLinks.map((l) => {
             const current = isCurrent(l.to, pathname, hash);
             return (
               <Link
@@ -123,7 +124,7 @@ export function SiteHeader() {
         className="fixed inset-x-0 bottom-0 top-14 z-[9] bg-background pt-4 sm:top-[72px] lg:hidden"
       >
         <nav aria-label="Mobile" className={cn(pageWrap, "flex flex-col")}>
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.label} to={l.to} className="flex h-14 items-center border-b border-border text-xl font-semibold">
               {l.label}
             </Link>
