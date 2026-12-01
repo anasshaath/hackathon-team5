@@ -1,20 +1,32 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Menu, X } from "lucide-react";
+import { useAuth } from "@/app/providers/AuthProvider";
 import { Logo } from "./Logo";
 import { buttonSecondary, drawnLink, pageWrap } from "./page-layout";
 import { cn } from "@/lib/utils";
 
+// "/#id" links scroll to a section of the home page.
 const links = [
   { label: "Home", to: "/" },
-  { label: "About Us", to: "/#about" },
+  { label: "About Us", to: "/about" },
   { label: "Courses", to: "/courses" },
+  { label: "Teachers", to: "/#teachers" },
 ];
+
+function isCurrent(to: string, pathname: string, hash: string) {
+  if (to === "/") return pathname === "/" && hash === "";
+  if (to.startsWith("/#")) return pathname === "/" && to === `/${hash}`;
+  return to === pathname;
+}
 
 // The public site header: fixed, opaque, one hairline under it.
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("overflow-hidden", open);
@@ -22,6 +34,19 @@ export function SiteHeader() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  async function onLogout() {
+    setLogoutFailed(false);
+    try {
+      await logout();
+      navigate("/", { replace: true });
+    } catch {
+      // The cookie may still be set, so keep the user signed in and offer a retry.
+      setLogoutFailed(true);
+    }
+  }
+
+  const firstName = user?.fullName.split(" ")[0];
 
   return (
     <header className="nav fixed inset-x-0 top-0 z-10 h-14 border-b border-border bg-background sm:h-[72px]">
@@ -32,13 +57,18 @@ export function SiteHeader() {
         >
           Skip to content
         </a>
-        <Link to="/" aria-label="UPORA home" className="justify-self-start rounded-lg">
+        <Link
+          to="/"
+          aria-label="UPORA home"
+          className="justify-self-start rounded-lg"
+          onClick={() => pathname === "/" && window.scrollTo(0, 0)}
+        >
           <Logo />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
           {links.map((l) => {
-            const current = l.to === pathname;
+            const current = isCurrent(l.to, pathname, hash);
             return (
               <Link
                 key={l.label}
@@ -57,10 +87,21 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-3 justify-self-end lg:gap-6">
-          <Link to="/login" className={cn(drawnLink, "hidden whitespace-nowrap py-1.5 text-[15px] font-medium lg:inline")}>
-            Log in
-          </Link>
-          <Link to="/signup" className={buttonSecondary}>Sign up</Link>
+          {user ? (
+            <>
+              <span className="hidden whitespace-nowrap py-1.5 text-[15px] font-medium lg:inline">Hi, {firstName}</span>
+              <button type="button" onClick={onLogout} className={cn(buttonSecondary, "hidden lg:inline-flex")}>
+                {logoutFailed ? "Try again" : "Log out"}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={cn(drawnLink, "hidden whitespace-nowrap py-1.5 text-[15px] font-medium lg:inline")}>
+                Log in
+              </Link>
+              <Link to="/signup" className={buttonSecondary}>Sign up</Link>
+            </>
+          )}
           <button
             type="button"
             className={cn(buttonSecondary, "w-11 px-0 lg:hidden")}
@@ -72,6 +113,7 @@ export function SiteHeader() {
             <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
           </button>
         </div>
+        {logoutFailed && <p role="alert" className="sr-only">We could not log you out. Please try again.</p>}
       </div>
 
       <div
@@ -81,11 +123,18 @@ export function SiteHeader() {
         className="fixed inset-x-0 bottom-0 top-14 z-[9] bg-background pt-4 sm:top-[72px] lg:hidden"
       >
         <nav aria-label="Mobile" className={cn(pageWrap, "flex flex-col")}>
-          {[...links, { label: "Log in", to: "/login" }].map((l) => (
+          {links.map((l) => (
             <Link key={l.label} to={l.to} className="flex h-14 items-center border-b border-border text-xl font-semibold">
               {l.label}
             </Link>
           ))}
+          {user ? (
+            <button type="button" onClick={onLogout} className="flex h-14 items-center border-b border-border text-left text-xl font-semibold">
+              Log out
+            </button>
+          ) : (
+            <Link to="/login" className="flex h-14 items-center border-b border-border text-xl font-semibold">Log in</Link>
+          )}
         </nav>
       </div>
     </header>

@@ -3,7 +3,7 @@ import type { ApiError } from "@shared/api.types";
 const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
 
 export class ApiRequestError extends Error {
-  constructor(readonly status: number, message: string, readonly code?: string) {
+  constructor(readonly status: number, message: string, readonly code?: string, readonly fields?: Record<string, string[]>) {
     super(message);
   }
 }
@@ -20,7 +20,7 @@ export async function api<T>(path: string, options: Omit<RequestInit, "body"> & 
   const response = await fetch(base + path, { ...options, headers, body, credentials: "include" });
   if (!response.ok) {
     const payload: ApiError | null = await response.json().catch(() => null);
-    throw new ApiRequestError(response.status, payload?.error?.message || response.statusText, payload?.error?.code);
+    throw new ApiRequestError(response.status, payload?.error?.message || response.statusText, payload?.error?.code, payload?.error?.fields);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

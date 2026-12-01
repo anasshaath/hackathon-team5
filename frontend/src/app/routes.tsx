@@ -1,10 +1,19 @@
 import { Link, Route, Routes } from "react-router";
+import { GuestRoute } from "@/app/guards/GuestRoute";
+import { AboutPage } from "@/features/about/AboutPage";
+import { LoginPage } from "@/features/auth/LoginPage";
+import { SignupPage } from "@/features/auth/SignupPage";
 import { HomePage } from "@/features/home/HomePage";
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+      </Route>
       <Route path="*" element={<main className="mx-auto max-w-5xl p-8"><h1>Page not found</h1><Link to="/">Return home</Link></main>} />
     </Routes>
   );
