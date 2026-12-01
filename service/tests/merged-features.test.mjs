@@ -1,0 +1,104 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes, scryptSync } from 'node:crypto';
+import bcrypt from 'bcryptjs';
+
+process.env.JWT_SECRET = 'test-only-secret-at-least-32-bytes-long';
+process.env.FRONTEND_ORIGIN = 'http://localhost:5173';
+const { app } = await import('../dist/app.js');
+const { prisma } = await import('../dist/lib/prisma.js');
+const { signSession } = await import('../dist/lib/token.js');
+const { hashPassword, verifyPassword } = await import('../dist/lib/password.js');
+const restorations = [];
+function replace(target, name, implementation) { const previous=target[name]; target[name]=implementation; restorations.push(() => { target[name]=previous; }); }
+const records = new Map();
+let server, base, ownedCount = 0, course = null;
+const profile = { fullName: 'Test account', phone: null, bio: null, avatarUrl: null, createdAt: new Date(), tokenVersion: 0, passwordHash: '' };
+before(async () => {
+  records.set(1, { ...profile, id: 1, email: 'admin@example.invalid', role: 'admin' });
+  records.set(2, { ...profile, id: 2, email: 'student@example.invalid', role: 'student' });
+  replace(prisma.user, 'findUnique', async ({ where }) => where.id ? records.get(where.id) ?? null : [...records.values()].find(u => u.email === where.email) ?? null);
+  replace(prisma.user, 'create', async ({ data }) => { const user = { ...profile, ...data, id: records.size + 1 }; records.set(user.id, user); return user; });
+  replace(prisma.user, 'update', async ({ where, data }) => { const user = { ...records.get(where.id), ...data }; if (data.tokenVersion?.increment) user.tokenVersion = records.get(where.id).tokenVersion + data.tokenVersion.increment; records.set(user.id, user); return user; });
+  replace(prisma.user, 'delete', async ({ where }) => { const user = records.get(where.id); records.delete(where.id); return user; });
+  replace(prisma.course, 'count', async () => ownedCount);
+  replace(prisma.course, 'findFirst', async ({ where }) => { assert.equal(where.isPublished, true); return course; });
+  replace(prisma.sectionProgress, 'deleteMany', async () => ({ count: 1 }));
+  replace(prisma.enrollment, 'deleteMany', async () => ({ count: 1 }));
+  replace(prisma, '$transaction', async operations => Promise.all(operations));
+  server = app.listen(0, 'localhost');
+  await new Promise(resolve => server.once('listening', resolve));
+  base = `http://localhost:${server.address().port}/api`;
+});
+after(async () => { for (const restore of restorations.reverse()) restore(); if(server) await new Promise(resolve => server.close(resolve)); });
+function request(path, method = 'GET', body, userId = 1, trusted = true) {
+  return fetch(base + path, { method, headers: { ...(trusted ? { Origin: process.env.FRONTEND_ORIGIN } : {}), 'Content-Type': 'application/json', Cookie: `lms_token=${signSession(records.get(userId))}` }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+}
+
+test('merged authentication accepts all existing password formats', async () => {
+  const value = 'longpassword123';
+  assert.ok(await verifyPassword(value, await hashPassword(value)));
+  const previous = await bcrypt.hash(value, 10);
+  assert.ok(await verifyPassword(value, previous));
+  assert.equal(await verifyPassword('wrong', previous), false);
+  const salt = randomBytes(16);
+  const key = scryptSync(value, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+  const accountHash = ['scrypt', 32768, 8, 3, salt.toString('base64'), key.toString('base64')].join('$');
+  assert.ok(await verifyPassword(value, accountHash));
+  assert.equal(await verifyPassword('wrong', accountHash), false);
+});
+test('admin account management creates only students/instructors and renews changed passwords', async () => {
+  const input = { role: 'instructor', fullName: ' Instructor ', email: ' INSTRUCTOR@EXAMPLE.INVALID ', password: 'longpassword123' };
+  assert.equal((await request('/admin/users', 'POST', { ...input, role: 'admin' })).status, 400);
+  assert.equal((await request('/admin/users', 'POST', input, 2)).status, 403);
+  assert.equal((await request('/admin/users', 'POST', input, 1, false)).status, 403);
+  const created = await request('/admin/users', 'POST', input);
+  assert.equal(created.status, 201);
+  const user = (await created.json()).data.user;
+  assert.equal(user.role, 'instructor');
+  assert.equal(user.email, 'instructor@example.invalid');
+  assert.equal('passwordHash' in user, false);
+  assert.equal('tokenVersion' in user, false);
+  const login = await fetch(base + '/auth/login', { method: 'POST', headers: { Origin: process.env.FRONTEND_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: user.email, password: input.password }) });
+  assert.equal(login.status, 200);
+  const oldCookie = login.headers.get('set-cookie').split(';')[0];
+  const updated = await request(`/admin/users/${user.id}`, 'PATCH', { fullName: 'Updated instructor', password: 'replacementpassword123' });
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).data.user.fullName, 'Updated instructor');
+  assert.equal((await fetch(base + '/auth/me', { headers: { Cookie: oldCookie } })).status, 401);
+  assert.equal((await request(`/admin/users/${user.id}`, 'PATCH', { role: 'student' })).status, 400);
+  assert.equal((await request('/admin/users/1', 'PATCH', { fullName: 'Blocked' })).status, 403);
+  assert.equal((await request(`/admin/users/${user.id}`)).status, 200);
+  ownedCount = 1;
+  assert.equal((await request(`/admin/users/${user.id}`, 'DELETE')).status, 409);
+  assert.ok(records.has(user.id));
+  ownedCount = 0;
+  assert.equal((await request(`/admin/users/${user.id}`, 'DELETE', undefined, 1, false)).status, 403);
+  const removed = await request(`/admin/users/${user.id}`, 'DELETE');
+  assert.equal(removed.status, 200);
+  assert.deepEqual(await removed.json(), { data: { deletedUserId: user.id } });
+  assert.equal(records.has(user.id), false);
+});
+test('certificates enforce enrollment and completion before generating actual PDF bytes', async () => {
+  assert.equal((await request('/student/courses/10/certificate')).status, 403);
+  assert.equal((await request('/student/courses/10/certificate', 'GET', undefined, 2)).status, 404);
+  course = { id: 10, title: 'Learning React', instructor: { fullName: 'Instructor' }, enrollments: [], sections: [{ id: 100, progress: [] }] };
+  assert.equal((await request('/student/courses/10/certificate', 'GET', undefined, 2)).status, 403);
+  course.enrollments = [{ id: 24 }];
+  const incomplete = await request('/student/courses/10/certificate', 'GET', undefined, 2);
+  assert.equal(incomplete.status, 403);
+  assert.equal((await incomplete.json()).error.code, 'COURSE_NOT_COMPLETED');
+  course.sections[0].progress = [{ completedAt: new Date('2026-12-01T10:00:00Z') }];
+  const complete = await request('/student/courses/10/certificate', 'GET', undefined, 2);
+  assert.equal(complete.status, 200);
+  assert.equal((await complete.json()).data.certificate.certificateNumber, 'UPR-0010-000024');
+  const pdf = await request('/student/courses/10/certificate/pdf?download=1', 'GET', undefined, 2);
+  assert.equal(pdf.status, 200);
+  assert.match(pdf.headers.get('content-type'), /application\/pdf/);
+  assert.match(pdf.headers.get('content-disposition'), /attachment/);
+  const bytes = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.length > 10000);
+  course.sections.push({ id: 101, progress: [] });
+  assert.equal((await request('/student/courses/10/certificate/pdf', 'GET', undefined, 2)).status, 403);
+});

@@ -168,6 +168,28 @@ export interface AdminInstructor {
 
 export type AdminCourse = InstructorCourseSummary;
 
+/** The account kinds an admin can create, edit and delete. Admin accounts are never targets. */
+export type ManagedRole = Exclude<Role, "admin">;
+
+export interface AdminCreateUserRequest {
+  /** Fixed after creation. */
+  role: ManagedRole;
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string | null;
+  bio?: string | null;
+}
+
+/** Must contain at least one field. A new password ends the account's sessions. */
+export interface AdminUpdateUserRequest {
+  fullName?: string;
+  email?: string;
+  phone?: string | null;
+  bio?: string | null;
+  password?: string;
+}
+
 export type UploadKind = "courseImage" | "avatar" | "sectionPdf";
 
 export interface UploadedMedia {
@@ -312,3 +334,5 @@ export type AdminStatsResponse = ApiSuccess<AdminStats>;
 export type AdminStudentsResponse = ApiSuccess<{ students: AdminStudent[] }>;
 export type AdminInstructorsResponse = ApiSuccess<{ instructors: AdminInstructor[] }>;
 export type AdminCoursesResponse = ApiSuccess<{ courses: AdminCourse[] }>;
+export type AdminUserResponse = ApiSuccess<{ user: SafeUser }>;
+export type AdminDeleteUserResponse = ApiSuccess<{ deletedUserId: ID }>;

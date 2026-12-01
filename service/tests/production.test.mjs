@@ -13,7 +13,7 @@ before(async () => {
 });
 after(async () => { await new Promise(resolve => server.close(resolve)); });
 test('production deep links serve the built SPA', async () => {
-  for (const path of ['/', '/signup', '/courses/42', '/learn/42/sections/1', '/settings', '/instructor/courses/42/edit']) {
+  for (const path of ['/', '/signup', '/courses/42', '/learn/42/sections/1', '/settings', '/instructor/courses/42/edit', '/admin/accounts']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get('content-type'), /text\/html/);

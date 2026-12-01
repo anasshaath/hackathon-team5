@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router";
 import { GuestRoute } from "@/app/guards/GuestRoute";
 import { AboutPage } from "@/features/about/AboutPage";
+import { AccountManagementPage } from '@/features/admin/AccountManagementPage';
 import { LoginPage } from "@/features/auth/LoginPage";
 import { SignupPage } from "@/features/auth/SignupPage";
 import { HomePage } from "@/features/home/HomePage";
@@ -37,6 +38,7 @@ export function AppRoutes() {
       </Route>
       <Route element={<ProtectedRoute roles={['admin']} />}>
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/accounts" element={<AccountManagementPage />} />
       </Route>
       <Route path="/about" element={<AboutPage />} />
       <Route element={<GuestRoute />}>

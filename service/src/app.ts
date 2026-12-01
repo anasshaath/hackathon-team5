@@ -6,6 +6,7 @@ import { handleError } from "./middleware/error-handler.js";
 import { apiRoutes } from './routes/api.routes.js';
 import { fileURLToPath } from 'node:url';
 import { certificatesRouter } from './routes/certificates.routes.js';
+import { adminRouter } from './routes/admin.routes.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -23,7 +24,7 @@ app.use("/api", (_req, res, next) => {
 app.use("/api", cors({
   origin,
   credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type"],
 }));
 app.use("/api", (req, res, next) => {
@@ -42,6 +43,7 @@ app.get("/api/health", async (_req, res) => {
     res.status(503).json({ status: "unavailable" });
   }
 });
+app.use('/api', adminRouter);
 app.use('/api', apiRoutes);
 app.use('/api', certificatesRouter);
 app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));

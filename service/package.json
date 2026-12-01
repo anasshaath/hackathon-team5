@@ -11,7 +11,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "certificate:preview": "tsx scripts/preview-certificate.ts",
-    "db:provision": "node scripts/provision.mjs"
+    "db:provision": "node scripts/provision.mjs",
+    "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

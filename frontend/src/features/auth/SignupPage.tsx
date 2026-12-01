@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
 import { afterAuth } from "./auth.routes";
+import { RoleSelector, type AccountKind } from './RoleSelector';
 import { fieldsFromApi, validateRegister, type FieldErrors } from "./auth.validation";
 
 const empty = { fullName: "", email: "", phone: "", password: "", passwordConfirmation: "" };
@@ -17,6 +18,7 @@ export function SignupPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<AccountKind>('student');
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,7 +79,8 @@ export function SignupPage() {
         </>
       }
     >
-      <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-4 flex flex-col gap-4">
+      <RoleSelector legend="Account type" value={kind} onChange={setKind} />
+      {kind === 'instructor' ? <div className="rounded-2xl border border-border bg-card p-6"><p>Instructor accounts are created by your administrator. Ask your administrator for an account, then log in.</p><Link to="/login" className={cn(drawnLink, 'mt-4 inline-block font-semibold text-upora-violet-700')}>Log in as an instructor</Link></div> : <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-4 flex flex-col gap-4">
         {formError && (
           <p role="alert" className="rounded-[10px] border border-upora-coral-700 bg-upora-coral-50 px-4 py-3 font-semibold text-upora-coral-700">
             {formError}
@@ -98,7 +101,7 @@ export function SignupPage() {
         <button type="submit" disabled={submitting} className={cn(buttonPrimary, "mt-2 w-full disabled:cursor-progress disabled:opacity-70")}>
           {submitting ? "Creating account…" : <>Sign up <ArrowRight className="size-4" aria-hidden /></>}
         </button>
-      </form>
+      </form>}
     </AuthShell>
   );
 }

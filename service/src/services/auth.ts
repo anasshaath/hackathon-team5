@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from '../lib/password.js';
 import { HttpError } from "../lib/http-error.js";
 import { createStudent, findByEmail } from "../repositories/auth-users.js";
 
@@ -33,7 +33,7 @@ function safe<T extends { passwordHash: string; tokenVersion: number }>(user: T)
 
 export async function registerUser(body: unknown) {
   const { email, password, fullName, phone } = input(body, true);
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await hashPassword(password);
   try {
     const user = await createStudent({ email, fullName, phone, passwordHash });
     return { user: safe(user), tokenVersion: user.tokenVersion };
@@ -46,6 +46,6 @@ export async function registerUser(body: unknown) {
 export async function loginUser(body: unknown) {
   const { email, password } = input(body, false);
   const user = await findByEmail(email);
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) throw new HttpError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
+  if (!user || !(await verifyPassword(password, user.passwordHash))) throw new HttpError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
   return { user: safe(user), tokenVersion: user.tokenVersion };
 }

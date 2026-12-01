@@ -8,7 +8,12 @@ export function safeUser(user: User) {
   return { id: user.id, fullName: user.fullName, email: user.email, role: user.role, phone: user.phone, avatarUrl: user.avatarUrl, bio: user.bio, createdAt: user.createdAt.toISOString() };
 }
 export async function register(data: { fullName: string; email: string; password: string; phone: string | null }) {
-  return users.create({ fullName: data.fullName, email: data.email, phone: data.phone, passwordHash: await hashPassword(data.password), role: 'student' });
+  try {
+    return await users.create({ fullName: data.fullName, email: data.email, phone: data.phone, passwordHash: await hashPassword(data.password), role: 'student' });
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') throw new AppError(409, 'EMAIL_TAKEN', 'This email is already registered.', { email: ['This email is already registered.'] });
+    throw error;
+  }
 }
 // A valid dummy hash keeps unknown-email failures on the same password verification path.
 const dummyHash = 'scrypt$00000000000000000000000000000000$' + '00'.repeat(64);
