@@ -1,6 +1,8 @@
 # Mini LMS API Contract
 
-Version: 2.0. Date: 2026-12-01. Replaces v1.
+Version: 2.1. Date: 2026-12-01. Replaces v1.
+
+v2.1 (additive): certificates of completion. Two student endpoints under /student/courses/:courseId/certificate, the Certificate type and the COURSE_NOT_COMPLETED error code. No schema change; certificates are generated on demand from enrollment and completion data.
 
 ## Authority, scope, and breaking changes
 
@@ -22,7 +24,7 @@ JWT HttpOnly-cookie authentication remains selected. Exact routes, limits, sorti
 - GET requests have no body. No pagination/search in this version; categoryId is the only catalog filter. Return all demo records. Empty collections are [] with 200.
 - Courses/enrollments: createdAt/enrolledAt descending, then id ascending. Sections: position ascending. Categories: name ascending, then id. Admin user lists: createdAt descending, then id. Course-student lists: fullName ascending, then studentId.
 - API responses use Cache-Control: no-store. Dates in examples are illustrative, not seed requirements.
-- No payments, quizzes, certificates, chat, password reset, deletion, unpublish, role/category management, search or completion-badge endpoints.
+- No payments, quizzes, chat, password reset, deletion, unpublish, role/category management, search or completion-badge endpoints. Certificates are limited to the two read-only endpoints in the Certificates section.
 
 | App | Variable | Purpose/default |
 | --- | --- | --- |
@@ -105,6 +107,8 @@ All write endpoints require trusted Origin. "Owner" always means the authenticat
 | GET | /courses/:courseId/sections/:sectionId | Enrolled student or owner | 200 | SectionResponse |
 | GET | /student/courses | student | 200 | StudentCoursesResponse |
 | PUT | /student/courses/:courseId/sections/:sectionId/completion | Enrolled student | 200 | CompletionResponse |
+| GET | /student/courses/:courseId/certificate | Enrolled student, course complete | 200 | CertificateResponse |
+| GET | /student/courses/:courseId/certificate/pdf | Enrolled student, course complete | 200 | application/pdf body |
 | GET | /instructor/courses | instructor | 200 | InstructorCoursesResponse |
 | POST | /instructor/courses | instructor | 201 | ManagedCourseResponse |
 | GET | /instructor/courses/:courseId | Owner | 200 | ManagedCourseResponse |
@@ -236,6 +240,42 @@ student only, no body. Course must be published, student enrolled, and section m
 
 200 { data: { sectionId, completedAt, progress: CourseProgress } }. Marking complete and returning updated progress must reflect a consistent database state. Do not trust a frontend percentage or total.
 
+## Certificates
+
+A certificate of completion is generated on demand; nothing is stored. A student qualifies for a course when the course is published, the student is enrolled, and every current section has the student's completion record (the same rule as progressPercent 100). Both endpoints apply the same checks in this order: authenticate (401), student role (403 FORBIDDEN for instructor/admin), courseId validation (400), unknown or draft course (404), no enrollment (403 FORBIDDEN), incomplete course (403 COURSE_NOT_COMPLETED). The error message reports the done/total section counts for display; clients branch on the code.
+
+Rules that follow from generating on demand:
+- certificateNumber is stable per enrollment: "UPR-" + 4-digit course ID + "-" + 6-digit enrollment ID, e.g. UPR-0012-000245.
+- completedAt is the latest completedAt among the course's current sections for this student.
+- studentName is the student's current fullName, so a name corrected in Settings appears on the next download.
+- Adding a section to a published course withholds the certificate until the student completes it; completedAt then moves to that completion.
+
+### GET /student/courses/:courseId/certificate
+
+student only, no body. 200 CertificateResponse:
+
+~~~json
+{
+  "data": {
+    "certificate": {
+      "certificateNumber": "UPR-0012-000245",
+      "courseId": 12,
+      "courseTitle": "JavaScript Basics",
+      "studentName": "Layla Haddad",
+      "instructorName": "Omar Khalil",
+      "totalSections": 2,
+      "completedAt": "2026-11-30T17:45:00.000Z"
+    }
+  }
+}
+~~~
+
+### GET /student/courses/:courseId/certificate/pdf
+
+student only, no body. 200 with Content-Type application/pdf: one A4 landscape page in the UPORA brand (design.md) with the same data as the JSON endpoint. Content-Disposition is inline by default, so the PDF can open in a tab; the query download=1 makes it an attachment. The filename is upora-certificate-{courseId}.pdf. Errors use the JSON error envelope. Student names and course titles may be Arabic, English or mixed; the server bundles Plus Jakarta Sans and IBM Plex Sans Arabic and applies the Unicode bidirectional algorithm. Text in other scripts is not supported by the bundled fonts.
+
+The browser either opens the URL directly (the lms_token cookie is sent because the API is same-site) or fetches it as a Blob with credentials: include to keep errors in the UI.
+
 ## Instructor course management
 
 All endpoints below require instructor role and ownership for existing courses. Unknown target is 404; another instructor's existing resource is 403. Check section-to-course relationship too. Derive instructorId from auth, never a payload. These endpoints may return drafts/private metadata to the owner.
@@ -344,6 +384,7 @@ All four routes require admin. Other authenticated roles get 403; missing/stale 
 | 401 | INVALID_CREDENTIALS | Login failed without revealing whether email exists. |
 | 401 | UNAUTHENTICATED | Missing/invalid/expired/stale-version JWT or missing user. |
 | 403 | FORBIDDEN | Role, ownership or enrollment does not authorize action. |
+| 403 | COURSE_NOT_COMPLETED | Certificate requested before every current section is completed. |
 | 403 | UNTRUSTED_ORIGIN | Missing/null/unexpected Origin on state-changing request. |
 | 404 | NOT_FOUND | Resource/route missing, cross-course section mismatch, or draft on public/student endpoint. |
 | 409 | EMAIL_TAKEN | Registration email already exists. |
