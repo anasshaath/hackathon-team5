@@ -36,7 +36,7 @@ export function verifySessionToken(token: string): SessionClaims | null {
   const secret = jwtSecret();
   try {
     const payload = jwt.verify(token, secret, { algorithms: ["HS256"], issuer: ISSUER, audience: AUDIENCE });
-    if (typeof payload !== "object") return null;
+    if (typeof payload !== "object" || typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) return null;
     const userId = parseIdText(payload.sub);
     const tokenVersion: unknown = payload.ver;
     if (userId === null || !Number.isInteger(tokenVersion) || (tokenVersion as number) < 0) return null;

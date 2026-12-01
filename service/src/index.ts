@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { handleError } from "./middleware/error-handler.js";
 import { certificatesRouter } from "./routes/certificates.routes.js";
+import { authRoutes } from "./routes/auth.js";
 
 const app = express();
 const origin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
@@ -25,6 +26,7 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use("/api", cookieParser());
+app.use("/api/auth", authRoutes);
 app.get("/api/health", async (_req, res) => {
   try {
     await prisma.category.findFirst({ select: { id: true } });
