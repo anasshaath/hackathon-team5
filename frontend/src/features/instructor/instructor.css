@@ -46,3 +46,30 @@
   .teacher-course summary { gap: .55rem; padding: .8rem; }
   .teacher-icon { display: none; }
 }
+
+.teacher-course-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.75rem 0; }
+.teacher-course-heading h1 { font-size: clamp(1.6rem,4vw,2.3rem); font-weight: 700; overflow-wrap: anywhere; }
+.teacher-course-heading p { color: var(--muted); font-size: .85rem; }
+.teacher-course-grid { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 1.5rem; align-items: start; }
+.teacher-lesson-sidebar { padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: #faf9fd; }
+.teacher-lesson-sidebar h2 { font-weight: 700; margin-bottom: 1rem; }
+.teacher-lesson-sidebar h2 span { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.teacher-lesson-sidebar ol { max-height: 65vh; overflow-y: auto; }
+.teacher-lesson-sidebar button { width: 100%; justify-content: flex-start; text-align: left; border: none; margin-bottom: .35rem; overflow-wrap: anywhere; }
+.teacher-lesson-sidebar button[aria-current="page"] { background: #eae4ff; color: var(--violet); }
+.teacher-lesson-number { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; font-size: .75rem; background: white; }
+.teacher-lesson-panel { border: 1px solid var(--line); border-radius: .85rem; padding: clamp(1rem,3vw,2rem); min-width: 0; }
+.teacher-lesson-panel h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.teacher-lesson-panel h3 { font-weight: 650; margin: 1.5rem 0 .5rem; }
+.teacher-lesson-panel p { overflow-wrap: anywhere; }
+.teacher-outcomes { white-space: pre-wrap; }
+.teacher-lesson-form label { display: grid; gap: .4rem; font-weight: 600; margin: 1rem 0; }
+.teacher-lesson-form :is(input,textarea) { border: 1px solid #b7b5c2; padding: .6rem; border-radius: .5rem; width: 100%; font-weight: 400; }
+.teacher-form-help { color: var(--muted); font-size: .85rem; margin: .75rem 0; }
+.teacher-course-workspace { margin-top: 1.5rem; }
+.teacher-unsaved { padding: .8rem; margin-bottom: 1rem; background: #fff1e6; border-radius: .6rem; }
+.teacher-unsaved button { margin: .4rem .3rem 0 0; }
+@media (max-width: 700px) {
+  .teacher-course-grid { grid-template-columns: minmax(0,1fr); }
+  .teacher-lesson-sidebar ol { max-height: 13rem; }
+}

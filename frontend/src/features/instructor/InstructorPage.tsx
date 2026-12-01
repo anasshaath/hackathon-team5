@@ -3,6 +3,8 @@ import { BookOpen, ChevronDown, Mail, Pencil, Plus, Trash2, X } from "lucide-rea
 import { categories, deleteCourse, instructor, listCourses, saveCourse, type Course } from "./instructor.mock";
 import "./instructor.css";
 import { Logo } from "@/components/layout/Logo";
+import { useSearchParams } from "react-router";
+import { CourseWorkspace } from "./CourseWorkspace";
 
 type DialogState = { mode: "create" } | { mode: "edit" | "delete"; course: Course };
 
@@ -37,10 +39,12 @@ function CourseDialog({ action, close, onSaved }: {
         title,
         description: String(data.get("description")).trim() || null,
         category: categories.find(item => item.id === Number(data.get("category"))) ?? null,
+        outcomes: String(data.get("outcomes")).trim(),
+        lessonCount: Number(data.get("lessonCount")),
       }, course?.id);
       onSaved(updated, course ? "Course updated." : "Draft created.");
-    } catch {
-      setError("Could not save this change. Check browser storage or refresh to see the latest courses.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not save this change.");
     }
   }
 
@@ -54,6 +58,9 @@ function CourseDialog({ action, close, onSaved }: {
           <option value="">Unassigned</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select></label>
         <label>Description<textarea name="description" rows={4} maxLength={2000} defaultValue={course?.description ?? ""}/></label>
+        <label>Learning outcomes<textarea name="outcomes" rows={3} maxLength={2000} defaultValue={course?.outcomes ?? ""} placeholder="What will learners be able to do after this course?"/></label>
+        <label>Number of lessons<input name="lessonCount" type="number" min={1} max={100} step={1} required defaultValue={Math.max(1, course?.lessons.length ?? 1)}/></label>
+        <p className="teacher-form-help">Choose 1–100 lessons. You can name each lesson and add teaching notes in the course workspace.</p>
       </>}
       {error && <p role="alert">{error}</p>}
       <footer><button type="button" onClick={close}>Cancel</button>
@@ -70,8 +77,17 @@ export function InstructorPage() {
   const [courses, setCourses] = useState(initial.courses);
   const [action, setAction] = useState<DialogState | null>(null);
   const [message, setMessage] = useState("");
+  const [params, setParams] = useSearchParams();
+  const courseId = Number(params.get("course"));
+  const selectedCourse = courses.find(course => course.id === courseId);
   return <div className="teacher-workspace">
     <header className="teacher-mast"><Logo /><span>Instructor workspace</span></header>
+    {params.has("course") ? selectedCourse ? <CourseWorkspace
+      course={selectedCourse}
+      onBack={() => setParams({})}
+      onEdit={() => setAction({ mode: "edit", course: selectedCourse })}
+      onSaved={setCourses}
+    /> : <section className="teacher-empty"><h1>Course unavailable</h1><button onClick={() => setParams({})}>Back to my courses</button></section> : <>
     <section className="teacher-profile" aria-label="Instructor profile">
       <div className="teacher-monogram" aria-hidden="true">{instructor.fullName.split(" ").map(part => part[0]).join("")}</div>
       <div><p className="teacher-role">Instructor profile</p><h1>{instructor.fullName}</h1><p>{instructor.bio}</p>
@@ -88,13 +104,16 @@ export function InstructorPage() {
             <span className="teacher-course-name"><small>{course.category?.name ?? "Unassigned"}</small><strong>{course.title}</strong></span>
             <span className={course.isPublished ? "teacher-live" : "teacher-draft"}>{course.isPublished ? "Published" : "Draft"}</span><ChevronDown className="teacher-chevron" size={17}/>
           </summary>
-          <div className="teacher-details"><p>{course.description || "No description yet."}</p><small>{course.sectionCount} sections · {course.studentCount} enrolled</small>
-            <div className="teacher-actions"><button onClick={() => setAction({ mode: "edit", course })}><Pencil size={15}/>Edit course</button>
+          <div className="teacher-details"><p>{course.description || "No description yet."}</p><small>{course.lessons.length} lessons · {course.studentCount} enrolled</small>
+            <div className="teacher-actions"><button className="primary" onClick={() => setParams({ course: String(course.id) })}>Open course</button><button onClick={() => setAction({ mode: "edit", course })}><Pencil size={15}/>Edit course</button>
               <button onClick={() => setAction({ mode: "delete", course })}><Trash2 size={15}/>Delete course</button></div></div>
         </details>
       </article>)}
     </section>
+    </>}
+    {params.has("course") && <p role="status">{message}</p>}
     {action && <CourseDialog action={action} close={() => setAction(null)} onSaved={(updated, notice) => {
+      if (action.mode === "create") setParams({ course: String(updated[updated.length - 1].id) });
       setCourses(updated); setMessage(notice); setAction(null);
     }}/>}
   </div>;
