@@ -1,6 +1,8 @@
 # Mini LMS API Contract
 
-Version: 2.1. Date: 2026-12-01. Replaces v1.
+Version: 2.2. Date: 2026-12-01. Replaces v1.
+
+v2.2: admin account management. Admins can view, create, edit and delete student and instructor accounts through /admin/users. This replaces the read-only admin rule for accounts only; courses stay read-only for admins. CORS now allows DELETE. Admin accounts are created with the service's admin:create script, never through the API.
 
 v2.1 (additive): certificates of completion. Two student endpoints under /student/courses/:courseId/certificate, the Certificate type and the COURSE_NOT_COMPLETED error code. No schema change; certificates are generated on demand from enrollment and completion data.
 
@@ -24,7 +26,7 @@ JWT HttpOnly-cookie authentication remains selected. Exact routes, limits, sorti
 - GET requests have no body. No pagination/search in this version; categoryId is the only catalog filter. Return all demo records. Empty collections are [] with 200.
 - Courses/enrollments: createdAt/enrolledAt descending, then id ascending. Sections: position ascending. Categories: name ascending, then id. Admin user lists: createdAt descending, then id. Course-student lists: fullName ascending, then studentId.
 - API responses use Cache-Control: no-store. Dates in examples are illustrative, not seed requirements.
-- No payments, quizzes, chat, password reset, deletion, unpublish, role/category management, search or completion-badge endpoints. Certificates are limited to the two read-only endpoints in the Certificates section.
+- No payments, quizzes, chat, password reset, course/section deletion, unpublish, role/category management, search or completion-badge endpoints. The only deletion is an admin deleting a student or instructor account (Admin section). Certificates are limited to the two read-only endpoints in the Certificates section.
 
 | App | Variable | Purpose/default |
 | --- | --- | --- |
@@ -65,7 +67,7 @@ Keep frontend/backend on localhost consistently; do not mix with 127.0.0.1. Fix 
 | Browser credentials | include for every API request |
 | CORS origin | Exactly FRONTEND_ORIGIN, never wildcard |
 | CORS credentials | true |
-| CORS methods | GET, POST, PUT, PATCH, OPTIONS |
+| CORS methods | GET, POST, PUT, PATCH, DELETE, OPTIONS |
 | CORS request headers | Content-Type |
 
 OPTIONS preflights do not require auth or perform mutations; allowed preflights return 204. Use Vary: Origin where appropriate. Default deployment is HTTPS with same-site frontend/API origins. An unrelated-domain deployment requires a coordinated cookie/CSRF configuration change; do not silently loosen cookies.
@@ -125,6 +127,10 @@ All write endpoints require trusted Origin. "Owner" always means the authenticat
 | GET | /admin/students | admin | 200 | AdminStudentsResponse |
 | GET | /admin/instructors | admin | 200 | AdminInstructorsResponse |
 | GET | /admin/courses | admin | 200 | AdminCoursesResponse |
+| GET | /admin/users/:userId | admin | 200 | AdminUserResponse |
+| POST | /admin/users | admin | 201 | AdminUserResponse |
+| PATCH | /admin/users/:userId | admin | 200 | AdminUserResponse |
+| DELETE | /admin/users/:userId | admin | 200 | AdminDeleteUserResponse |
 
 ## Auth endpoints
 
@@ -354,9 +360,9 @@ Authenticated student or instructor; admin forbidden. Multipart fields exactly k
 
 The provider is deliberately unspecified. The upload owner chooses one service with private objects and signed reads, documents credentials/CORS setup, and implements the common adapter. This unresolved provider selection must not change the agreed HTTP interface.
 
-## Read-only admin
+## Admin
 
-All four routes require admin. Other authenticated roles get 403; missing/stale auth gets 401. No admin write routes.
+All /admin routes require admin. Other authenticated roles get 403; missing/stale auth gets 401. Admins can manage student and instructor accounts (Account management below). Everything else stays read-only for admins: no course, enrollment or progress writes, and no PDF access.
 
 ### GET /admin/stats
 
@@ -374,6 +380,37 @@ All four routes require admin. Other authenticated roles get 403; missing/stale 
 
 200 { data: { courses: AdminCourse[] } }. All courses, including drafts; CourseSummary plus isPublished and studentCount. Include instructor/category metadata; no PDF URLs. Compute studentCount by enrollments of that course.
 
+### Account management
+
+These routes act on student and instructor accounts only. An admin account as the target returns 403 FORBIDDEN, and the API never creates admins; use `npm run admin:create -w service`. Writes follow the usual order: Origin, JSON body, auth, role, validation, mutation. Bodies are strict JSON objects, and unknown keys fail with 400 VALIDATION_ERROR.
+
+Field rules match registration and settings: fullName trimmed 1–100; email trimmed, lowercased, valid, at most 254; phone null or trimmed 1–30; bio null or trimmed 1–1000; password 8 characters to 72 UTF-8 bytes, not trimmed. Responses return SafeUser, never a password hash or token version.
+
+#### GET /admin/users/:userId
+
+200 AdminUserResponse, { data: { user: SafeUser } }. Unknown user returns 404.
+
+#### POST /admin/users
+
+Body AdminCreateUserRequest: required role ("student" or "instructor"), fullName, email and password; optional phone and bio. 201 AdminUserResponse. A used email returns 409 EMAIL_TAKEN with fields.email. The admin sets the first password and shares it with the person.
+
+~~~json
+{ "role": "instructor", "fullName": "Omar Khalil", "email": "omar@example.com", "password": "initial-pass-1", "phone": null, "bio": "Web developer." }
+~~~
+
+#### PATCH /admin/users/:userId
+
+Body AdminUpdateUserRequest: a nonempty subset of fullName, email, phone, bio and password. role cannot change. 200 AdminUserResponse. A used email returns 409 EMAIL_TAKEN. A new password also increments token_version, so the account's existing sessions end; other edits keep them.
+
+#### DELETE /admin/users/:userId
+
+No body. 200 AdminDeleteUserResponse, { data: { deletedUserId } }.
+- Student: deletes the account with its enrollments and section progress in one transaction. Their certificates can no longer be generated. Courses are unaffected.
+- Instructor with no courses: deletes the account.
+- Instructor who owns any course, draft or published: 409 CONFLICT, nothing deleted. Deleting the courses would remove other students' enrollments and progress, and course deletion is out of scope.
+
+Unknown user returns 404. The deleted user's sessions fail with 401 on their next request.
+
 ## Error codes and ordering
 
 | HTTP | code | Meaning |
@@ -388,7 +425,7 @@ All four routes require admin. Other authenticated roles get 403; missing/stale 
 | 403 | UNTRUSTED_ORIGIN | Missing/null/unexpected Origin on state-changing request. |
 | 404 | NOT_FOUND | Resource/route missing, cross-course section mismatch, or draft on public/student endpoint. |
 | 409 | EMAIL_TAKEN | Registration email already exists. |
-| 409 | CONFLICT | Concurrent section/order operation cannot safely complete. |
+| 409 | CONFLICT | Concurrent section/order operation cannot safely complete, or an admin tried to delete an instructor who owns courses. |
 | 413 | PAYLOAD_TOO_LARGE | JSON or selected upload size limit exceeded. |
 | 415 | UNSUPPORTED_MEDIA_TYPE | Wrong content type or unsupported uploaded file kind/type. |
 | 500 | INTERNAL_ERROR | Unexpected failure; safe message only. |
@@ -426,7 +463,7 @@ Follow SCENARIO.md: first publish/browse/enroll/read end to end, then progress/M
 - PDFs require enrollment or course ownership, including when IDs are manually changed; admin role grants no PDF access.
 - Duplicate enrollment/completion creates no duplicate rows; progress survives refresh.
 - Settings cannot change role/email; password change invalidates older tokens.
-- Admin totals and three tables match database data and expose no mutation controls.
+- Admin totals and three tables match database data. Admins can add, edit and delete student and instructor accounts only; course data has no admin mutation controls.
 - Uploads use actual private PDF storage, signed reads and allowed-origin CORS; frontend failures are visible/retryable.
 - Contract and shared types agree on every endpoint, request, response, ID and role.
 - TypeScript transport types are not a substitute for runtime backend validation.

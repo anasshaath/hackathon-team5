@@ -11,7 +11,7 @@
 
 | المطلوب | ليش الشهادة تحتاجه |
 | --- | --- |
-| `POST /auth/register` و`POST /auth/login` و`GET /auth/me` و`POST /auth/logout` | بدون cookie الجلسة كل طلب شهادة يرجع 401. الفرونت يستدعي هذه المسارات من الآن في `frontend/src/features/auth/auth.api.ts` |
+| `POST /auth/register` | الطالب يحتاج حساباً. `login` و`me` و`logout` صارت جاهزة في `routes/auth.routes.ts`. للتسجيل استخدم `hashPassword` من `lib/password.ts` |
 | `POST /courses/:courseId/enroll` | التسجيل شرط للشهادة، ورقم الشهادة مبني على رقم التسجيل |
 | `PUT /student/courses/:courseId/sections/:sectionId/completion` | يكتب `section_progress`، ومنه نعرف إن الكورس اكتمل وتاريخ الإتمام |
 | `POST /instructor/courses/:courseId/publish` | الشهادة للكورسات المنشورة فقط |
@@ -80,9 +80,9 @@
 
 ## 5. ربط الـ Auth
 
-لم يكن هناك auth middleware، فأضفنا نسخة مطابقة للعقد. استخدمها في مساراتك بدل كتابة نسخة ثانية.
+لم يكن هناك auth middleware، فأضفنا نسخة مطابقة للعقد. استخدمها في مساراتك بدل كتابة نسخة ثانية. `login` و`me` و`logout` موجودة في `controllers/auth.controller.ts`، وكلمات السر تُشفَّر بـ scrypt عبر `lib/password.ts` (`hashPassword` و`verifyPassword`)، فاستخدمها في register وتغيير كلمة السر.
 
-**عند register و login وتغيير كلمة السر:**
+**عند register وتغيير كلمة السر:**
 
 ```ts
 import { sessionCookieName, sessionCookieOptions } from "../lib/session-cookie.js";
@@ -189,7 +189,7 @@ psql -d $env:DATABASE_URL -v ON_ERROR_STOP=1 -f cert-seed.sql   # ضع مسار 
 npm run dev:service
 ```
 
-الطرفية الثانية، من جذر المشروع (لأن login غير موجود بعد، نوقّع token يدوياً):
+الطرفية الثانية، من جذر المشروع. حسابات `cert-seed.sql` بلا كلمة سر حقيقية، فنوقّع token يدوياً (أو أنشئ الطالب من صفحة الأدمن وسجّل دخوله):
 
 ```powershell
 cd service

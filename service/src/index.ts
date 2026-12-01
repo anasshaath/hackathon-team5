@@ -3,6 +3,8 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { handleError } from "./middleware/error-handler.js";
+import { adminRouter } from "./routes/admin.routes.js";
+import { authRouter } from "./routes/auth.routes.js";
 import { certificatesRouter } from "./routes/certificates.routes.js";
 
 const app = express();
@@ -14,7 +16,7 @@ app.use("/api", (_req, res, next) => {
 app.use("/api", cors({
   origin,
   credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type"],
 }));
 app.use("/api", (req, res, next) => {
@@ -33,6 +35,8 @@ app.get("/api/health", async (_req, res) => {
     res.status(503).json({ status: "unavailable" });
   }
 });
+app.use("/api", authRouter);
+app.use("/api", adminRouter);
 app.use("/api", certificatesRouter);
 app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));
 
