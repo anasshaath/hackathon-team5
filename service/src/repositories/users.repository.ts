@@ -22,14 +22,6 @@ export function findSessionUser(id: number) {
   });
 }
 
-/** For password checks at login only. email must already be normalized. */
-export function findLoginUser(email: string) {
-  return prisma.user.findUnique({
-    where: { email },
-    select: { ...safeUserSelect, passwordHash: true, tokenVersion: true },
-  });
-}
-
 export function findSafeUser(id: number) {
   return prisma.user.findUnique({ where: { id }, select: safeUserSelect });
 }

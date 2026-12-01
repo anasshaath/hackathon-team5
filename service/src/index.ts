@@ -4,8 +4,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { handleError } from "./middleware/error-handler.js";
 import { adminRouter } from "./routes/admin.routes.js";
-import { authRouter } from "./routes/auth.routes.js";
 import { certificatesRouter } from "./routes/certificates.routes.js";
+import { authRoutes } from "./routes/auth.js";
 
 const app = express();
 const origin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
@@ -27,6 +27,7 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use("/api", cookieParser());
+app.use("/api/auth", authRoutes);
 app.get("/api/health", async (_req, res) => {
   try {
     await prisma.category.findFirst({ select: { id: true } });
@@ -35,7 +36,6 @@ app.get("/api/health", async (_req, res) => {
     res.status(503).json({ status: "unavailable" });
   }
 });
-app.use("/api", authRouter);
 app.use("/api", adminRouter);
 app.use("/api", certificatesRouter);
 app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));

@@ -11,7 +11,7 @@
 
 | المطلوب | ليش الشهادة تحتاجه |
 | --- | --- |
-| `POST /auth/register` | الطالب يحتاج حساباً. `login` و`me` و`logout` صارت جاهزة في `routes/auth.routes.ts`. للتسجيل استخدم `hashPassword` من `lib/password.ts` |
+| `POST /auth/register` | الطالب يحتاج حساباً. صارت جاهزة مع `login` و`me` و`logout` في `routes/auth.ts` |
 | `POST /courses/:courseId/enroll` | التسجيل شرط للشهادة، ورقم الشهادة مبني على رقم التسجيل |
 | `PUT /student/courses/:courseId/sections/:sectionId/completion` | يكتب `section_progress`، ومنه نعرف إن الكورس اكتمل وتاريخ الإتمام |
 | `POST /instructor/courses/:courseId/publish` | الشهادة للكورسات المنشورة فقط |
@@ -80,7 +80,7 @@
 
 ## 5. ربط الـ Auth
 
-لم يكن هناك auth middleware، فأضفنا نسخة مطابقة للعقد. استخدمها في مساراتك بدل كتابة نسخة ثانية. `login` و`me` و`logout` موجودة في `controllers/auth.controller.ts`، وكلمات السر تُشفَّر بـ scrypt عبر `lib/password.ts` (`hashPassword` و`verifyPassword`)، فاستخدمها في register وتغيير كلمة السر.
+لم يكن هناك auth middleware، فأضفنا نسخة مطابقة للعقد. استخدمها في مساراتك بدل كتابة نسخة ثانية. `register` و`login` و`me` و`logout` موجودة في `routes/auth.ts` تحت `/api/auth`. كلمات السر تُشفَّر بـ bcryptjs (cost 12)؛ `lib/password.ts` (`hashPassword`) يستخدم نفس الإعدادات، فاستخدمه في تغيير كلمة السر وإنشاء الحسابات.
 
 **عند register وتغيير كلمة السر:**
 

@@ -1,10 +1,13 @@
 import type { Role } from "@shared/api.types";
 
-/**
- * Where a signed-in user lands after login/signup, or when opening /login while signed in.
- * Admins go to /admin. /my-courses and /instructor still send people home for now.
- * Update this one function when those pages are ready.
- */
+/** Where a signed-in user lands after login/signup or when opening a guest-only route. */
 export function homeForRole(role: Role) {
-  return role === "admin" ? "/admin" : "/";
+  switch (role) {
+    case "student":
+      return "/my-courses";
+    case "instructor":
+      return "/instructor";
+    case "admin":
+      return "/admin";
+  }
 }
