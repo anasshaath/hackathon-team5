@@ -1,9 +1,10 @@
 import type { ErrorRequestHandler } from "express";
 import { AppError } from '../lib/errors.js';
+import { HttpError } from '../lib/http-error.js';
 
 export const handleError: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err instanceof AppError) {
+  if (err instanceof AppError || err instanceof HttpError) {
     res.status(err.status).json({ error: { code: err.code, message: err.message, ...(err.fields ? { fields: err.fields } : {}) } });
   } else if (err.code === 'P2002') {
     const email = String(err.meta?.target).includes('email');

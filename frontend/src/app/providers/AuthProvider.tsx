@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { LoginRequest, RegisterRequest, SafeUser } from "@shared/api.types";
+import type { LoginRequest, RegisterRequest, SafeUser, Role } from "@shared/api.types";
+import { RoleMismatchError } from '@/features/auth/auth.errors';
 import { fetchCurrentUser, loginRequest, logoutRequest, registerRequest } from "@/features/auth/auth.api";
 import { ApiRequestError } from "@/lib/api";
 
@@ -10,7 +11,7 @@ type Status = "loading" | "ready" | "error";
 interface AuthContextValue {
   status: Status;
   user: SafeUser | null;
-  login: (body: LoginRequest) => Promise<SafeUser>;
+  login: (body: LoginRequest, expectedRole?: Role) => Promise<SafeUser>;
   register: (body: RegisterRequest) => Promise<SafeUser>;
   logout: () => Promise<void>;
   retry: () => void;
@@ -60,8 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('lms:session-expired', expired);
   }, []);
 
-  const login = useCallback(async (body: LoginRequest) => {
+  const login = useCallback(async (body: LoginRequest, expectedRole?: Role) => {
     const current = await loginRequest(body);
+    if (expectedRole && current.role !== 'admin' && current.role !== expectedRole) {
+      try { await logoutRequest(); }
+      catch { updateUser(current); throw new Error('Your account was signed in, but could not be signed out. Retry logout.'); }
+      setUser(null);
+      setStatus('ready');
+      throw new RoleMismatchError(current.role);
+    }
     updateUser(current);
     return current;
   }, [updateUser]);

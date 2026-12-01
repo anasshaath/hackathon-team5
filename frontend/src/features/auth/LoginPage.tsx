@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
 import { afterAuth } from "./auth.routes";
+import { RoleSelector, type AccountKind } from './RoleSelector';
+import { RoleMismatchError } from './auth.errors';
 import { fieldsFromApi, validateLogin, type FieldErrors } from "./auth.validation";
 
 export function LoginPage() {
@@ -15,6 +17,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<AccountKind>('student');
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -38,10 +41,12 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await login({ email: values.email.trim(), password: values.password });
+      const user = await login({ email: values.email.trim(), password: values.password }, kind);
       navigate(afterAuth(user.role, params.get('next')), { replace: true });
     } catch (error) {
-      if (error instanceof ApiRequestError && error.code === "VALIDATION_ERROR") {
+      if (error instanceof RoleMismatchError) {
+        setFormError(`This is an ${error.actual} account. Choose the matching account type and log in again.`);
+      } else if (error instanceof ApiRequestError && error.code === "VALIDATION_ERROR") {
         setErrors(fieldsFromApi(error.fields));
         setFormError("Please check your details.");
       } else if (error instanceof ApiRequestError && (error.status === 401 || error.code === "INVALID_CREDENTIALS")) {
@@ -74,6 +79,7 @@ export function LoginPage() {
             {formError}
           </p>
         )}
+        <RoleSelector legend="Account type" value={kind} onChange={setKind} />
         <FormField label="Email" type="email" name="email" autoComplete="email" inputMode="email"
           value={values.email} onChange={set("email")} error={errors.email} />
         <FormField label="Password" type="password" name="password" autoComplete="current-password"

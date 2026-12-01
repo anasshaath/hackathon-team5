@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { handleError } from "./middleware/error-handler.js";
 import { apiRoutes } from './routes/api.routes.js';
 import { fileURLToPath } from 'node:url';
+import { certificatesRouter } from './routes/certificates.routes.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -42,6 +43,7 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 app.use('/api', apiRoutes);
+app.use('/api', certificatesRouter);
 app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));
 
 // One same-site production origin, including deep links. API routes never reach this fallback.

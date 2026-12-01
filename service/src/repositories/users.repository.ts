@@ -8,3 +8,5 @@ export const users = {
   update: (id: number, data: Prisma.UserUpdateInput) => prisma.user.update({ where: { id }, data }),
   changePassword: (id: number, version: number, passwordHash: string) => prisma.user.update({ where: { id, tokenVersion: version }, data: { passwordHash, tokenVersion: { increment: 1 } } }),
 };
+
+export const findSessionUser = users.byId;

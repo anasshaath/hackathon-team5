@@ -8,6 +8,17 @@ export class ApiRequestError extends Error {
   }
 }
 
+export function apiUrl(path: string) { return base + path; }
+export async function apiBlob(path: string, options: RequestInit = {}): Promise<Blob> {
+  const response = await fetch(apiUrl(path), { ...options, credentials: 'include', signal: options.signal ?? AbortSignal.timeout(30000) });
+  if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('lms:session-expired'));
+    const payload: ApiError | null = await response.json().catch(() => null);
+    throw new ApiRequestError(response.status, payload?.error?.message || response.statusText, payload?.error?.code, payload?.error?.fields);
+  }
+  return response.blob();
+}
+
 export async function api<T>(path: string, options: Omit<RequestInit, "body"> & { body?: unknown } = {}): Promise<T> {
   const headers = new Headers(options.headers);
   let body: BodyInit | undefined;
