@@ -27,13 +27,15 @@ export function SiteHeader() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const accountLinks = user ? [{ label: user.role === 'student' ? 'My courses' : 'Dashboard', to: user.role === 'student' ? '/my-courses' : user.role === 'instructor' ? '/instructor' : '/admin' }, ...(user.role !== 'admin' ? [{ label: 'Settings', to: '/settings' }] : [])] : [];
 
   useEffect(() => {
     document.documentElement.classList.toggle("overflow-hidden", open);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.documentElement.classList.remove('overflow-hidden'); };
   }, [open]);
+  useEffect(() => setOpen(false), [pathname, hash]);
 
   async function onLogout() {
     setLogoutFailed(false);
@@ -50,7 +52,7 @@ export function SiteHeader() {
 
   return (
     <header className="nav fixed inset-x-0 top-0 z-10 h-14 border-b border-border bg-background sm:h-[72px]">
-      <div className={cn(pageWrap, "grid h-full grid-cols-[1fr_auto] items-center gap-6 lg:grid-cols-[1fr_auto_1fr]")}>
+      <div className={cn(pageWrap, "grid h-full grid-cols-[1fr_auto] items-center gap-6 xl:grid-cols-[1fr_auto_1fr]")}>
         <a
           href="#main"
           className="absolute left-0 top-2 size-px overflow-hidden rounded-lg bg-card px-3 py-2 font-semibold [clip-path:inset(50%)] focus:size-auto focus:[clip-path:none]"
@@ -66,8 +68,8 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-          {links.map((l) => {
+        <nav aria-label="Main" className="hidden items-center gap-8 xl:flex">
+          {[...links, ...accountLinks].map((l) => {
             const current = isCurrent(l.to, pathname, hash);
             return (
               <Link
@@ -86,17 +88,17 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3 justify-self-end lg:gap-6">
+        <div className="flex items-center gap-3 justify-self-end xl:gap-6">
           {user ? (
             <>
-              <span className="hidden whitespace-nowrap py-1.5 text-[15px] font-medium lg:inline">Hi, {firstName}</span>
-              <button type="button" onClick={onLogout} className={cn(buttonSecondary, "hidden lg:inline-flex")}>
+              <span className="hidden whitespace-nowrap py-1.5 text-[15px] font-medium xl:inline">Hi, {firstName}</span>
+              <button type="button" onClick={onLogout} className={cn(buttonSecondary, "hidden xl:inline-flex")}>
                 {logoutFailed ? "Try again" : "Log out"}
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className={cn(drawnLink, "hidden whitespace-nowrap py-1.5 text-[15px] font-medium lg:inline")}>
+              <Link to="/login" className={cn(drawnLink, "hidden whitespace-nowrap py-1.5 text-[15px] font-medium xl:inline")}>
                 Log in
               </Link>
               <Link to="/signup" className={buttonSecondary}>Sign up</Link>
@@ -104,7 +106,7 @@ export function SiteHeader() {
           )}
           <button
             type="button"
-            className={cn(buttonSecondary, "w-11 px-0 lg:hidden")}
+            className={cn(buttonSecondary, "w-11 px-0 xl:hidden")}
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((o) => !o)}
@@ -113,17 +115,17 @@ export function SiteHeader() {
             <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
           </button>
         </div>
-        {logoutFailed && <p role="alert" className="sr-only">We could not log you out. Please try again.</p>}
+        {logoutFailed && <p role="alert" className="absolute right-4 top-full rounded-lg border border-border bg-card p-3">We could not log you out. Please try again.</p>}
       </div>
 
       <div
         id="mobile-menu"
         hidden={!open}
         onClick={() => setOpen(false)}
-        className="fixed inset-x-0 bottom-0 top-14 z-[9] bg-background pt-4 sm:top-[72px] lg:hidden"
+        className="fixed inset-x-0 bottom-0 top-14 z-[9] bg-background pt-4 sm:top-[72px] xl:hidden"
       >
         <nav aria-label="Mobile" className={cn(pageWrap, "flex flex-col")}>
-          {links.map((l) => (
+          {[...links, ...accountLinks].map((l) => (
             <Link key={l.label} to={l.to} className="flex h-14 items-center border-b border-border text-xl font-semibold">
               {l.label}
             </Link>

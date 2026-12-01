@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { buttonPrimary, drawnLink } from "@/components/layout/page-layout";
@@ -7,12 +7,13 @@ import { ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
-import { homeForRole } from "./auth.routes";
+import { afterAuth } from "./auth.routes";
 import { fieldsFromApi, validateLogin, type FieldErrors } from "./auth.validation";
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -38,7 +39,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login({ email: values.email.trim(), password: values.password });
-      navigate(homeForRole(user.role), { replace: true });
+      navigate(afterAuth(user.role, params.get('next')), { replace: true });
     } catch (error) {
       if (error instanceof ApiRequestError && error.code === "VALIDATION_ERROR") {
         setErrors(fieldsFromApi(error.fields));
@@ -63,7 +64,7 @@ export function LoginPage() {
       footer={
         <>
           New to UPORA?{" "}
-          <Link to="/signup" className={cn(drawnLink, "font-semibold text-upora-violet-700")}>Create an account</Link>
+          <Link to={`/signup${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`} className={cn(drawnLink, "font-semibold text-upora-violet-700")}>Create an account</Link>
         </>
       }
     >

@@ -1,42 +1,22 @@
-import { prisma } from "./lib/prisma.js";
-import express from "express";
-import cors from "cors";
-import cookieParser from "cookie-parser";
-import { handleError } from "./middleware/error-handler.js";
+import { app } from './app.js';
+import { prisma } from './lib/prisma.js';
+import { checkSessionConfiguration } from './lib/token.js';
 
-const app = express();
-const origin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
-app.use("/api", (_req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-});
-app.use("/api", cors({
-  origin,
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type"],
-}));
-app.use("/api", (req, res, next) => {
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("Origin") !== origin) {
-    res.status(403).json({ error: { code: "UNTRUSTED_ORIGIN", message: "Invalid request origin" } });
-    return;
-  }
-  next();
-});
-app.use("/api", cookieParser());
-app.get("/api/health", async (_req, res) => {
-  try {
-    await prisma.category.findFirst({ select: { id: true } });
-    res.json({ status: "ok" });
-  } catch {
-    res.status(503).json({ status: "unavailable" });
-  }
-});
-app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));
-
-app.use(handleError);
-
+checkSessionConfiguration();
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured.');
+if (process.env.NODE_ENV === 'production') {
+  const origin = process.env.FRONTEND_ORIGIN;
+  if (!origin || !origin.startsWith('https://') || new URL(origin).origin !== origin) throw new Error('FRONTEND_ORIGIN must be the exact HTTPS frontend origin in production.');
+}
 const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`Mini LMS API listening on port ${port}`));
-
-
+const server = app.listen(port);
+server.once('listening', () => console.log(`Mini LMS API listening on port ${port}`));
+server.once('error', () => {
+  console.error(`Mini LMS API could not listen on port ${port}. Check whether another server is using it.`);
+  void prisma.$disconnect().finally(() => process.exit(1));
+});
+server.requestTimeout = 30000;
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
+  server.close(() => { void prisma.$disconnect().finally(() => process.exit(0)); });
+  setTimeout(() => process.exit(1), 10000).unref();
+});

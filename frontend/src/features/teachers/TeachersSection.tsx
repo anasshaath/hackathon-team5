@@ -1,18 +1,28 @@
 import { Avatar } from "@/components/Avatar";
 import { pageWrap, screenSection, sectionIntro, sectionTitle } from "@/components/layout/page-layout";
-import { demoTeachers } from "./teachers.data";
+import type { CoursesResponse, InstructorPublic } from '@shared/api.types';
+import { useResource } from '@/lib/useResource';
+import { RequestState } from '@/components/RequestState';
 
-// Instructors who teach on UPORA, shown under the featured courses. Uses demo data for now (see teachers.data.ts).
+// Only public instructor information from published course responses.
 export function TeachersSection() {
+  const request = useResource<CoursesResponse>('/courses');
+  const instructors = new Map<number, InstructorPublic & { courseCount: number }>();
+  for (const course of request.data?.data.courses ?? []) {
+    const previous = instructors.get(course.instructor.id);
+    instructors.set(course.instructor.id, { ...course.instructor, courseCount: (previous?.courseCount ?? 0) + 1 });
+  }
   return (
     <section id="teachers" aria-labelledby="teachers-title" className={screenSection}>
       <div className={pageWrap}>
         <div className="mb-8 flex flex-col gap-4 sm:mb-12">
           <h2 id="teachers-title" className={sectionTitle}>Meet our teachers</h2>
-          <p className={sectionIntro}>Every UPORA course is designed and taught by an instructor who works in the field.</p>
+          <p className={sectionIntro}>Meet the instructors behind our published courses.</p>
         </div>
+        <RequestState {...request} />
+        {request.data && instructors.size === 0 && <p>Instructors will appear here when their first course is published.</p>}
         <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-          {demoTeachers.map((teacher) => (
+          {[...instructors.values()].slice(0, 4).map((teacher) => (
             <li key={teacher.id}>
               <article className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:gap-4 sm:rounded-3xl sm:p-5">
                 <Avatar
@@ -25,9 +35,8 @@ export function TeachersSection() {
                   <h3 className="text-[15px] font-bold leading-snug tracking-[-0.01em] sm:text-[clamp(18px,0.179vw+17.3px,20px)]">
                     {teacher.fullName}
                   </h3>
-                  <p className="text-[13px] font-semibold text-upora-violet-700">{teacher.headline}</p>
                   {teacher.bio && <p className="hidden text-sm leading-relaxed text-upora-read sm:block">{teacher.bio}</p>}
-                  <p className="mt-auto pt-2 text-sm text-muted-foreground">{teacher.courseCount} courses</p>
+                  <p className="mt-auto pt-2 text-sm text-muted-foreground">{teacher.courseCount} published {teacher.courseCount === 1 ? 'course' : 'courses'}</p>
                 </div>
               </article>
             </li>

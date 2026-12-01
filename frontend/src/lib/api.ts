@@ -17,10 +17,11 @@ export async function api<T>(path: string, options: Omit<RequestInit, "body"> & 
     headers.set("Content-Type", "application/json");
     body = JSON.stringify(options.body);
   }
-  const response = await fetch(base + path, { ...options, headers, body, credentials: "include" });
+  const response = await fetch(base + path, { ...options, headers, body, credentials: "include", signal: options.signal ?? AbortSignal.timeout(30000) });
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('lms:session-expired'));
     const payload: ApiError | null = await response.json().catch(() => null);
-    throw new ApiRequestError(response.status, payload?.error?.message || response.statusText, payload?.error?.code, payload?.error?.fields);
+    throw new ApiRequestError(response.status, payload?.error?.message || response.statusText || 'Request failed.', payload?.error?.code, payload?.error?.fields);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

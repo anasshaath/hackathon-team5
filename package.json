@@ -8,7 +8,9 @@
   "scripts": {
     "dev:frontend": "npm run dev -w frontend",
     "dev:service": "npm run dev -w service",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "test": "npm run build && node --test service/tests/*.test.mjs",
+    "start": "npm run start -w service"
   },
   "dependencies": {
     "@neon/config": "^1.14.13",

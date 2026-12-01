@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { buttonPrimary, drawnLink } from "@/components/layout/page-layout";
@@ -7,7 +7,7 @@ import { ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
-import { homeForRole } from "./auth.routes";
+import { afterAuth } from "./auth.routes";
 import { fieldsFromApi, validateRegister, type FieldErrors } from "./auth.validation";
 
 const empty = { fullName: "", email: "", phone: "", password: "", passwordConfirmation: "" };
@@ -15,6 +15,7 @@ const empty = { fullName: "", email: "", phone: "", password: "", passwordConfir
 export function SignupPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -47,7 +48,7 @@ export function SignupPage() {
         passwordConfirmation: values.passwordConfirmation,
         phone: values.phone.trim() || null,
       });
-      navigate(homeForRole(user.role), { replace: true });
+      navigate(afterAuth(user.role, params.get('next')), { replace: true });
     } catch (error) {
       if (error instanceof ApiRequestError && error.code === "EMAIL_TAKEN") {
         setErrors({ email: "An account with this email already exists." });
@@ -72,7 +73,7 @@ export function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className={cn(drawnLink, "font-semibold text-upora-violet-700")}>Log in</Link>
+          <Link to={`/login${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`} className={cn(drawnLink, "font-semibold text-upora-violet-700")}>Log in</Link>
         </>
       }
     >

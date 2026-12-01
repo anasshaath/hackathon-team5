@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LoginRequest, RegisterRequest, SafeUser } from "@shared/api.types";
 import { fetchCurrentUser, loginRequest, logoutRequest, registerRequest } from "@/features/auth/auth.api";
 import { ApiRequestError } from "@/lib/api";
@@ -14,6 +14,8 @@ interface AuthContextValue {
   register: (body: RegisterRequest) => Promise<SafeUser>;
   logout: () => Promise<void>;
   retry: () => void;
+  updateUser: (user: SafeUser) => void;
+  revision: number;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -21,15 +23,27 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<SafeUser | null>(null);
+  const generation = useRef(0);
+  const [revision, setRevision] = useState(0);
+
+  const updateUser = useCallback((current: SafeUser) => {
+    generation.current++;
+    setUser(current);
+    setStatus('ready');
+    setRevision(value => value + 1);
+  }, []);
 
   const restore = useCallback(() => {
+    const request = ++generation.current;
     setStatus("loading");
     fetchCurrentUser()
       .then((current) => {
+        if (request !== generation.current) return;
         setUser(current);
         setStatus("ready");
       })
       .catch((error: unknown) => {
+        if (request !== generation.current) return;
         if (error instanceof ApiRequestError && error.status === 401) {
           setUser(null);
           setStatus("ready");
@@ -40,30 +54,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(restore, [restore]);
+  useEffect(() => {
+    const expired = () => { generation.current++; setUser(null); setStatus('ready'); setRevision(value => value + 1); };
+    window.addEventListener('lms:session-expired', expired);
+    return () => window.removeEventListener('lms:session-expired', expired);
+  }, []);
 
   const login = useCallback(async (body: LoginRequest) => {
     const current = await loginRequest(body);
-    setUser(current);
-    setStatus("ready");
+    updateUser(current);
     return current;
-  }, []);
+  }, [updateUser]);
 
   const register = useCallback(async (body: RegisterRequest) => {
     const current = await registerRequest(body);
-    setUser(current);
-    setStatus("ready");
+    updateUser(current);
     return current;
-  }, []);
+  }, [updateUser]);
 
   // Clear private state only after the backend confirmed; on failure the caller shows a retry.
   const logout = useCallback(async () => {
     await logoutRequest();
+    generation.current++;
     setUser(null);
+    setStatus('ready');
+    setRevision(value => value + 1);
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, login, register, logout, retry: restore }),
-    [status, user, login, register, logout, restore],
+    () => ({ status, user, login, register, logout, retry: restore, updateUser, revision }),
+    [status, user, login, register, logout, restore, updateUser, revision],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

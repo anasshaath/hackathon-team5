@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@layer components {
+  .lms-content { @apply min-w-0; }
+  .lms-content h2 { @apply text-xl font-bold; }
+  .lms-content h3 { @apply text-lg font-semibold; }
+  .lms-panel { @apply space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-7; }
+  .lms-content label { @apply block text-sm font-semibold; }
+  .lms-content input, .lms-content select, .lms-content textarea { @apply mt-2 block min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-base font-normal text-foreground; }
+  .lms-content input:focus-visible, .lms-content select:focus-visible, .lms-content textarea:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  .lms-link { @apply inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4; }
+  .lms-content table { @apply mt-5 w-full min-w-[640px] border-collapse text-left text-sm; }
+  .lms-content th, .lms-content td { @apply border-b border-border px-4 py-4 align-top; }
+  .lms-content th { @apply bg-muted font-semibold; }
+  .lms-content [role="alert"] { @apply rounded-xl border border-destructive p-4 text-destructive; }
+}
+
 /* UPORA theme (design.md): warm cream ground, white cards, navy text, violet primary actions. */
 :root {
   --background: #FFF8F1;
