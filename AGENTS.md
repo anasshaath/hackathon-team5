@@ -169,6 +169,13 @@ Use the scenario's six tables: users, categories, courses, sections, enrollments
 
 ## API and shared ownership
 
+### Independent feature development
+
+- Keep each feature's pages, components, data access, fixtures and styles together under `frontend/src/features/<feature>/`. Scope styles to the feature and expose its page through the route table.
+- Depend on shared transport types and documented API contracts. Avoid imports from another feature's internals. Coordinate shared route, contract and component changes with their owners.
+- When a dependency is unfinished, use a clearly labeled, feature-local mock behind the same data-access boundary. Document which data or actions are simulated and how to switch to the real service. Keep demo writes local and separate from live data.
+- Verify the feature's own flows and the frontend build before handoff. Integrate real authentication, ownership checks and persistence before enabling live mutations.
+
 API_CONTRACT.md v2 is the wire contract. shared/api.types.ts must match it. Never invent field names, endpoints, enum casing, or ID types independently. The integration owner coordinates changes and updates the contract/types/consumers together.
 
 Use .ts for non-JSX and .tsx for React components. Shared transport types import no React, Express, Prisma, Node modules, secrets, or generated database models. Backend runtime validation is still required.

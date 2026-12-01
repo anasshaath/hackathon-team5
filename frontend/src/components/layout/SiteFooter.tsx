@@ -39,7 +39,7 @@ export function SiteFooter({ children, fullScreen = false, labelledBy }: SiteFoo
         {children}
         <div className="grid grid-cols-12 items-end gap-6">
           <div className="col-span-12 flex flex-col gap-4 lg:col-span-7">
-            <Logo tone="light" size="lg" lazy />
+            <Logo tone="light" size="lg" />
             <p className="text-upora-on-dark-2">A modern learning management system built for everyone.</p>
           </div>
           <nav aria-label="Footer" className="col-span-12 grid grid-cols-2 gap-6 lg:col-span-4 lg:col-start-9">

@@ -1,0 +1,76 @@
+.teacher-workspace {
+  --ink: #15162b;
+  --muted: #5f6074;
+  --line: #e8e7ef;
+  --violet: #5434c7;
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+.teacher-mast, .teacher-library, .teacher-dialog header, .teacher-dialog footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.teacher-mast { padding-bottom: 1.3rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.teacher-profile { margin: 2rem 0 2.5rem; display: flex; align-items: center; gap: 1.5rem; padding: clamp(1.3rem,4vw,3rem); border-radius: 1.25rem; color: white; background: linear-gradient(115deg,#201b3e,#36285e); }
+.teacher-monogram { display: grid; place-items: center; flex: none; width: 5rem; aspect-ratio: 1; border-radius: 50%; background: #b8e8d0; color: var(--ink); font: italic 2rem Georgia, serif; }
+.teacher-profile h1 { font-size: clamp(2rem,5vw,3rem); letter-spacing: -.045em; line-height: 1.15; font-weight: 650; margin: .3rem 0 .6rem; }
+.teacher-role { color: #ddd5ff; font-size: .8rem; font-weight: 650; }
+.teacher-email { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; font-size: .85rem; color: #e3dded; }
+.teacher-library { flex-wrap: wrap; margin-bottom: 1.25rem; }
+.teacher-library h2, .teacher-dialog h2 { font-size: 1.65rem; font-weight: 700; letter-spacing: -.04em; }
+.teacher-library p, .teacher-details small, .teacher-course-name small { color: var(--muted); font-size: .85rem; }
+.teacher-workspace button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border-radius: .6rem; border: 1px solid var(--line); padding: .55rem .85rem; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.teacher-workspace button:hover { filter: brightness(.92); }
+.teacher-workspace button.primary { color: white; background: var(--violet); border-color: var(--violet); }
+.teacher-workspace button.danger { color: white; background: #a12236; }
+.teacher-course { margin: .7rem 0; border: 1px solid var(--line); border-radius: .85rem; }
+.teacher-course summary { display: flex; align-items: center; gap: 1rem; cursor: pointer; padding: 1rem; list-style: none; }
+.teacher-course summary::-webkit-details-marker { display: none; }
+.teacher-icon { padding: .8rem; border-radius: .65rem; color: var(--violet); background: #f1edff; }
+.teacher-course-name { min-width: 0; flex: 1; }
+.teacher-course-name strong { display: block; font-weight: 650; overflow-wrap: anywhere; }
+.teacher-enrollment { display: block; color: var(--muted); font-size: .85rem; margin-top: .3rem; }
+.teacher-live, .teacher-draft { border-radius: 1rem; font-size: .75rem; font-weight: 600; padding: .25rem .65rem; }
+.teacher-live { background: #dcf4e7; color: #24513c; }
+.teacher-draft { background: #fff1e6; color: #763e22; }
+.teacher-course details[open] .teacher-chevron { transform: rotate(180deg); }
+.teacher-details { border-top: 1px solid var(--line); padding: 1.2rem; overflow-wrap: anywhere; }
+.teacher-actions, .teacher-dialog footer { display: flex; gap: .6rem; margin-top: 1rem; }
+.teacher-dialog { position: fixed; inset: 0; margin: auto; width: min(29rem,92vw); max-height: 90vh; border-radius: 1rem; padding: 1.5rem; color: var(--ink); }
+.teacher-dialog::backdrop { background: rgb(21 22 43 / .55); }
+.teacher-dialog form { margin-top: 1rem; }
+.teacher-dialog label { display: grid; gap: .3rem; margin: .8rem 0; font-weight: 600; }
+.teacher-dialog :is(input, select, textarea) { width: 100%; border: 1px solid #b7b5c2; border-radius: .5rem; padding: .55rem; font-weight: 400; }
+.teacher-dialog footer { justify-content: flex-end; }
+.teacher-status:not(:empty), .teacher-empty { margin: 1rem 0; }
+@media (max-width: 560px) {
+  .teacher-profile { align-items: flex-start; flex-direction: column; gap: .85rem; }
+  .teacher-course summary { gap: .55rem; padding: .8rem; }
+  .teacher-icon { display: none; }
+}
+
+.teacher-course-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.75rem 0; }
+.teacher-course-heading h1 { font-size: clamp(1.6rem,4vw,2.3rem); font-weight: 700; overflow-wrap: anywhere; }
+.teacher-course-heading p { color: var(--muted); font-size: .85rem; }
+.teacher-course-grid { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 1.5rem; align-items: start; }
+.teacher-lesson-sidebar { padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: #faf9fd; }
+.teacher-lesson-sidebar h2 { font-weight: 700; margin-bottom: 1rem; }
+.teacher-lesson-sidebar h2 span { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.teacher-lesson-sidebar ol { max-height: 65vh; overflow-y: auto; }
+.teacher-lesson-sidebar button { width: 100%; justify-content: flex-start; text-align: left; border: none; margin-bottom: .35rem; overflow-wrap: anywhere; }
+.teacher-lesson-sidebar button[aria-current="page"] { background: #eae4ff; color: var(--violet); }
+.teacher-lesson-number { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; font-size: .75rem; background: white; }
+.teacher-lesson-panel { border: 1px solid var(--line); border-radius: .85rem; padding: clamp(1rem,3vw,2rem); min-width: 0; }
+.teacher-lesson-panel h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.teacher-lesson-panel h3 { font-weight: 650; margin: 1.5rem 0 .5rem; }
+.teacher-lesson-panel p { overflow-wrap: anywhere; }
+.teacher-outcomes { white-space: pre-wrap; }
+.teacher-lesson-form label { display: grid; gap: .4rem; font-weight: 600; margin: 1rem 0; }
+.teacher-lesson-form :is(input,textarea) { border: 1px solid #b7b5c2; padding: .6rem; border-radius: .5rem; width: 100%; font-weight: 400; }
+.teacher-form-help { color: var(--muted); font-size: .85rem; margin: .75rem 0; }
+.teacher-course-workspace { margin-top: 1.5rem; }
+.teacher-unsaved { padding: .8rem; margin-bottom: 1rem; background: #fff1e6; border-radius: .6rem; }
+.teacher-unsaved button { margin: .4rem .3rem 0 0; }
+@media (max-width: 700px) {
+  .teacher-course-grid { grid-template-columns: minmax(0,1fr); }
+  .teacher-lesson-sidebar ol { max-height: 13rem; }
+}

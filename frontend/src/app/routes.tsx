@@ -4,11 +4,13 @@ import { AboutPage } from "@/features/about/AboutPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { SignupPage } from "@/features/auth/SignupPage";
 import { HomePage } from "@/features/home/HomePage";
+import { InstructorPage } from "@/features/instructor/InstructorPage";
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/instructor" element={<main className="mx-auto max-w-5xl p-8"><InstructorPage /></main>} />
       <Route path="/about" element={<AboutPage />} />
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />

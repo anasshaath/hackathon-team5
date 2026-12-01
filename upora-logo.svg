@@ -19,6 +19,7 @@
   </defs>
 
   <!-- Standalone geometric U mark -->
+  <g id="upora-lockup">
   <g transform="translate(42 35)">
     <!-- Left rising arm -->
     <path d="M30 55 Q30 28 57 28 Q84 28 84 55 L84 125 Q84 157 116 174
@@ -43,10 +44,11 @@
   </g>
 
   <!-- Wordmark -->
-  <g fill="#15162B">
+  <g fill="currentColor">
     <text x="330" y="158" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif"
           font-size="104" font-weight="800" letter-spacing="-5">UPORA</text>
     <text x="338" y="211" font-family="Inter, Arial, sans-serif"
           font-size="23" font-weight="600" letter-spacing="7.2">LEARNING, UNLOCKED.</text>
+  </g>
   </g>
 </svg>
