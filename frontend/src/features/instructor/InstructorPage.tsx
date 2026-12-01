@@ -101,7 +101,7 @@ export function InstructorPage() {
       {courses.map(course => <article className="teacher-course" key={course.id}>
         <details>
           <summary><span className="teacher-icon"><BookOpen size={21}/></span>
-            <span className="teacher-course-name"><small>{course.category?.name ?? "Unassigned"}</small><strong>{course.title}</strong></span>
+            <span className="teacher-course-name"><small>{course.category?.name ?? "Unassigned"}</small><strong>{course.title}</strong><span className="teacher-enrollment">{course.studentCount} {course.studentCount === 1 ? "student" : "students"} enrolled</span></span>
             <span className={course.isPublished ? "teacher-live" : "teacher-draft"}>{course.isPublished ? "Published" : "Draft"}</span><ChevronDown className="teacher-chevron" size={17}/>
           </summary>
           <div className="teacher-details"><p>{course.description || "No description yet."}</p><small>{course.lessons.length} lessons · {course.studentCount} enrolled</small>

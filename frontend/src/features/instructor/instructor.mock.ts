@@ -15,6 +15,9 @@ export const categories: Category[] = [
 
 type CourseSummary = Pick<InstructorCourseSummary,
   "id" | "title" | "description" | "category" | "isPublished" | "studentCount" | "sectionCount">;
+// studentCount matches GET /api/instructor/courses and /api/instructor/courses/:id.
+// The backend calculates it from enrollments. Demo course edits preserve it.
+// Lessons, notes and outcomes remain local editor data pending section/upload integration.
 export type Course = CourseSummary & { lessons: Lesson[]; outcomes: string };
 export type CourseInput = Pick<Course, "title" | "description" | "category" | "outcomes"> & { lessonCount: number };
 

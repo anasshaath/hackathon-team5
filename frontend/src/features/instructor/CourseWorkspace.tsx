@@ -47,6 +47,7 @@ export function CourseWorkspace({ course, onBack, onEdit, onSaved }: {
   const [pendingLesson, setPendingLesson] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [editorRevision, setEditorRevision] = useState(0);
 
   function selectLesson(id: number | null) {
     if (selection === id) return;
@@ -63,10 +64,12 @@ export function CourseWorkspace({ course, onBack, onEdit, onSaved }: {
       if (dirty && !window.confirm("Leave this course and discard unsaved lesson changes?")) return;
       onBack();
     }}><ArrowLeft size={16}/>My courses</button>
-    <header className="teacher-course-heading"><div><p>{course.category?.name ?? "Unassigned category"} · {course.isPublished ? "Published" : "Draft"}</p><h1>{course.title}</h1></div>
+    <header className="teacher-course-heading"><div><p>{course.category?.name ?? "Unassigned category"} · {course.isPublished ? "Published" : "Draft"}</p><h1>{course.title}</h1><p className="teacher-enrollment">{course.studentCount} {course.studentCount === 1 ? "student" : "students"} enrolled</p></div>
       <button onClick={() => {
         if (dirty && !window.confirm("Discard unsaved lesson changes before editing the course?")) return;
         setDirty(false);
+        setLeaving(false);
+        setEditorRevision(revision => revision + 1);
         onEdit();
       }}><Pencil size={15}/>Edit course details</button></header>
     <div className="teacher-course-grid">
@@ -88,7 +91,7 @@ export function CourseWorkspace({ course, onBack, onEdit, onSaved }: {
         {lesson ? <div onChange={() => setDirty(true)}>
           <p className="teacher-role">Lesson {course.lessons.indexOf(lesson) + 1} of {course.lessons.length}</p>
           <h2>{lesson.title}</h2>
-          <LessonEditor key={course.id + "-" + lesson.id} courseId={course.id} lesson={lesson} onSaved={updated => { onSaved(updated); setDirty(false); }}/>
+          <LessonEditor key={course.id + "-" + lesson.id + "-" + editorRevision} courseId={course.id} lesson={lesson} onSaved={updated => { onSaved(updated); setDirty(false); setLeaving(false); }}/>
         </div> : <>
           <h2>Course overview</h2>
           <p>{course.description || "Add a course description to introduce learners to this course."}</p>
