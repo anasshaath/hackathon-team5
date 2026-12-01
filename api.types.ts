@@ -107,6 +107,23 @@ export interface EnrollmentProgress {
   sectionCompletions: SectionCompletion[];
 }
 
+/**
+ * Generated on demand for a fully completed course; not stored. The PDF is served
+ * by GET /student/courses/:courseId/certificate/pdf.
+ */
+export interface Certificate {
+  /** Stable per enrollment, e.g. "UPR-0012-000245". */
+  certificateNumber: string;
+  courseId: ID;
+  courseTitle: string;
+  /** The student's current profile name. */
+  studentName: string;
+  instructorName: string;
+  totalSections: number;
+  /** When the last remaining section was completed. */
+  completedAt: ISODateTime;
+}
+
 export interface CourseStudent {
   studentId: ID;
   fullName: string;
@@ -245,6 +262,7 @@ export type ApiErrorCode =
   | "INVALID_CREDENTIALS"
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
+  | "COURSE_NOT_COMPLETED"
   | "UNTRUSTED_ORIGIN"
   | "NOT_FOUND"
   | "EMAIL_TAKEN"
@@ -283,6 +301,7 @@ export type CompletionResponse = ApiSuccess<{
   completedAt: ISODateTime;
   progress: CourseProgress;
 }>;
+export type CertificateResponse = ApiSuccess<{ certificate: Certificate }>;
 export type InstructorCoursesResponse = ApiSuccess<{ courses: InstructorCourseSummary[] }>;
 export type ManagedCourseResponse = ApiSuccess<{ course: ManagedCourse }>;
 export type ManagedSectionResponse = ApiSuccess<{ section: InstructorSection }>;
