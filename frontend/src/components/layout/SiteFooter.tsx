@@ -5,7 +5,14 @@ import { drawnLink, pageWrap } from "./page-layout";
 import { cn } from "@/lib/utils";
 
 const columns = [
-  { title: "Platform", links: [{ label: "About Us", to: "/#about" }, { label: "Courses", to: "/courses" }] },
+  {
+    title: "Platform",
+    links: [
+      { label: "About Us", to: "/about" },
+      { label: "Courses", to: "/courses" },
+      { label: "Teachers", to: "/#teachers" },
+    ],
+  },
   { title: "Account", links: [{ label: "Log in", to: "/login" }, { label: "Sign up", to: "/signup" }] },
 ];
 

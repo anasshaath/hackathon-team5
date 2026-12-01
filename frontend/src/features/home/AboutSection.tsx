@@ -18,12 +18,13 @@ const nodes = [
   { x: 300, y: 352, path: "M300 200 L 300 330" },
 ];
 
-export function AboutSection() {
+// `as="h1"` when the section opens its own page (the About Us page).
+export function AboutSection({ as: Heading = "h2" }: { as?: "h1" | "h2" }) {
   return (
     <section id="about" aria-labelledby="about-title" className={screenSection}>
       <div className={pageWrap}>
         <div className="mb-8 flex flex-col gap-4 sm:mb-12">
-          <h2 id="about-title" className={sectionTitle}>One platform for learners and instructors</h2>
+          <Heading id="about-title" className={sectionTitle}>One platform for learners and instructors</Heading>
           <p className={sectionIntro}>
             UPORA is a free, web-based learning management system for learners, instructors and education providers.
           </p>
