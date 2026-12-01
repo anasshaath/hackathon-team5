@@ -121,12 +121,14 @@ function LessonList({
 
 function PdfReader({
   lesson,
+  localPdfPreview,
   status,
   onLoad,
   onError,
   onRetry,
 }: {
   lesson: SampleLesson | undefined;
+  localPdfPreview: boolean;
   status: PdfStatus;
   onLoad: () => void;
   onError: () => void;
@@ -140,6 +142,24 @@ function PdfReader({
           <h3 className="font-semibold text-[#15162B]">Choose a lesson to read</h3>
           <p className="mt-1 text-sm text-[#5F6074]">
             Select a PDF from the lesson list to open it here.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!localPdfPreview) {
+    return (
+      <div
+        className="grid min-h-[420px] place-items-center bg-[#FAF9FC] p-6 text-center sm:min-h-[560px]"
+        role="status"
+      >
+        <div>
+          <FileText aria-hidden="true" className="mx-auto mb-3 size-10 text-[#9293A2]" />
+          <h3 className="font-semibold text-[#15162B]">Protected PDF reading is not connected</h3>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-[#5F6074]">
+            These lesson details are sample data. The full app will open PDFs after the protected
+            backend section endpoint is available; it will not use the computer-only preview server.
           </p>
         </div>
       </div>
@@ -201,11 +221,19 @@ function PdfReader({
   );
 }
 
-export function MyCoursesPage() {
+export function MyCoursesPage({
+  onSignOut,
+  localPdfPreview = false,
+}: {
+  onSignOut?: () => Promise<void>;
+  localPdfPreview?: boolean;
+} = {}) {
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<number | null>(null);
   const [pdfStatus, setPdfStatus] = useState<PdfStatus>("idle");
   const [retryCount, setRetryCount] = useState(0);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const selectedCourse = sampleStudentCourses.find((course) => course.id === selectedCourseId);
   const selectedLesson = selectedCourse?.lessons.find(
@@ -213,7 +241,7 @@ export function MyCoursesPage() {
   );
 
   useEffect(() => {
-    if (!selectedLesson) {
+    if (!localPdfPreview || !selectedLesson) {
       setPdfStatus("idle");
       return;
     }
@@ -241,7 +269,7 @@ export function MyCoursesPage() {
       });
 
     return () => controller.abort();
-  }, [selectedLesson, retryCount]);
+  }, [localPdfPreview, selectedLesson, retryCount]);
 
   function openCourse(course: SampleCourse) {
     setSelectedCourseId(course.id);
@@ -257,6 +285,19 @@ export function MyCoursesPage() {
     setSelectedLessonId(lesson.id);
   }
 
+  async function handleSignOut() {
+    if (!onSignOut) return;
+    setSignOutError(null);
+    setIsSigningOut(true);
+    try {
+      await onSignOut();
+    } catch {
+      setSignOutError("Sign out failed. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#FFF8F1] px-4 py-6 text-[#15162B] sm:px-6 sm:py-9 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -269,14 +310,24 @@ export function MyCoursesPage() {
             />
             <button
               aria-describedby="student-sign-out-help"
-              className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-xl border border-[#E8E7EF] bg-white px-3.5 py-2 text-sm font-semibold text-[#9293A2] shadow-sm"
-              disabled
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#E8E7EF] bg-white px-3.5 py-2 text-sm font-semibold shadow-sm ${
+                onSignOut && !isSigningOut
+                  ? "text-[#414257] hover:bg-[#F5F4FA]"
+                  : "cursor-not-allowed text-[#9293A2]"
+              }`}
+              disabled={!onSignOut || isSigningOut}
+              onClick={handleSignOut}
               type="button"
             >
               <LogOut aria-hidden="true" className="size-4" />
-              Sign out
+              {isSigningOut ? "Signing out..." : "Sign out"}
             </button>
           </div>
+          {signOutError && (
+            <p className="mt-3 text-sm font-medium text-[#A84730]" role="alert">
+              {signOutError}
+            </p>
+          )}
           <div className="mt-7">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#7657F6]">
               STUDENT DASHBOARD
@@ -301,7 +352,9 @@ export function MyCoursesPage() {
             Sample data / preview only
           </div>
           <p className="text-xs text-[#77788A]" id="student-sign-out-help">
-            Sign out is unavailable until authentication is connected.
+            {onSignOut
+              ? "Sign out of your UPORA account."
+              : "Sign out is unavailable in this isolated preview."}
           </p>
         </div>
 
@@ -309,9 +362,12 @@ export function MyCoursesPage() {
           <p className="flex items-start gap-2 text-sm leading-6 text-[#393052]">
             <Sparkles aria-hidden="true" className="mt-1 size-4 shrink-0 text-[#7657F6]" />
             <span>
-              <strong className="font-semibold">Local preview.</strong> The FrontEnd and BackEnd
-              courses and their PDF lessons are served directly from your ZIP on this computer.
-              Enrollment and progress are not saved to UPORA.
+              <strong className="font-semibold">
+                {localPdfPreview ? "Local preview." : "Sample preview."}
+              </strong>{" "}
+              {localPdfPreview
+                ? "The FrontEnd and BackEnd courses and their PDF lessons are served directly from your ZIP on this computer. Enrollment and progress are not saved to UPORA."
+                : "Courses and lesson details are fictional sample data. Enrollment, progress, and protected PDF reading are not connected to UPORA."}
             </span>
           </p>
         </div>
@@ -371,6 +427,7 @@ export function MyCoursesPage() {
                 </div>
                 <PdfReader
                   lesson={selectedLesson}
+                  localPdfPreview={localPdfPreview}
                   onError={() => setPdfStatus("error")}
                   onLoad={() => setPdfStatus("ready")}
                   onRetry={() => setRetryCount((count) => count + 1)}
@@ -406,7 +463,9 @@ export function MyCoursesPage() {
         )}
 
         <footer className="mt-8 border-t border-[#E8E7EF] pt-5 text-xs leading-5 text-[#77788A]">
-          Sample course files are read-only and remain inside the local ZIP archive.
+          {localPdfPreview
+            ? "Sample course files are read-only and remain inside the local ZIP archive."
+            : "Course and lesson data are sample-only. The protected PDF endpoint is not available in this checkout."}
         </footer>
       </div>
     </main>

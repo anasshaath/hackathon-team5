@@ -410,11 +410,13 @@ function AdminStatsCards() {
   );
 }
 
-export function AdminPage() {
+export function AdminPage({ onSignOut }: { onSignOut?: () => Promise<void> } = {}) {
   const [activeView, setActiveView] = useState<AdminView>("students");
   const [isLoading, setIsLoading] = useState(true);
   const [approvedRequestIds, setApprovedRequestIds] = useState<number[]>([]);
   const [approvalFeedback, setApprovalFeedback] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsLoading(false), 250);
@@ -432,6 +434,19 @@ export function AdminPage() {
     setApprovalFeedback(
       `${request.fullName} marked approved in this preview only. No account was created or changed.`,
     );
+  }
+
+  async function handleSignOut() {
+    if (!onSignOut) return;
+    setSignOutError(null);
+    setIsSigningOut(true);
+    try {
+      await onSignOut();
+    } catch {
+      setSignOutError("Sign out failed. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
   }
 
   const viewCounts: Record<AdminView, number> = {
@@ -453,14 +468,24 @@ export function AdminPage() {
             />
             <button
               aria-describedby="admin-sign-out-help"
-              className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-xl border border-[#E8E7EF] bg-white px-3.5 py-2 text-sm font-semibold text-[#9293A2] shadow-sm"
-              disabled
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#E8E7EF] bg-white px-3.5 py-2 text-sm font-semibold shadow-sm ${
+                onSignOut && !isSigningOut
+                  ? "text-[#414257] hover:bg-[#F5F4FA]"
+                  : "cursor-not-allowed text-[#9293A2]"
+              }`}
+              disabled={!onSignOut || isSigningOut}
+              onClick={handleSignOut}
               type="button"
             >
               <LogOut aria-hidden="true" className="size-4" />
-              Sign out
+              {isSigningOut ? "Signing out..." : "Sign out"}
             </button>
           </div>
+          {signOutError && (
+            <p className="mt-3 text-sm font-medium text-[#A84730]" role="alert">
+              {signOutError}
+            </p>
+          )}
           <div className="mt-7">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#7657F6]">
               UPORA <span className="px-1 text-[#FF6B4A]">/</span> Admin
@@ -483,7 +508,9 @@ export function AdminPage() {
             Sample data / preview only
           </div>
           <p className="text-xs text-[#77788A]" id="admin-sign-out-help">
-            Sign out is unavailable until authentication is connected.
+            {onSignOut
+              ? "Sign out of your UPORA account."
+              : "Sign out is unavailable in this isolated preview."}
           </p>
         </div>
 
