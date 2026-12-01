@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { prisma } from "./lib/prisma.js";
 import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -14,7 +14,14 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use("/api", express.json(), cookieParser());
-app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.category.findFirst({ select: { id: true } });
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
 app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));
 
 const handleError: ErrorRequestHandler = (err, _req, res, next) => {
