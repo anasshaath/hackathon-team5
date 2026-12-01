@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronDown, Mail, Pencil, Plus, Trash2, X } from "lucide-react";
 import { categories, deleteCourse, instructor, listCourses, saveCourse, type Course } from "./instructor.mock";
 import "./instructor.css";
+import { Logo } from "@/components/layout/Logo";
 
 type DialogState = { mode: "create" } | { mode: "edit" | "delete"; course: Course };
 
@@ -70,7 +71,7 @@ export function InstructorPage() {
   const [action, setAction] = useState<DialogState | null>(null);
   const [message, setMessage] = useState("");
   return <div className="teacher-workspace">
-    <header className="teacher-mast"><strong>UPORA<span>↗</span></strong><span>Instructor workspace</span></header>
+    <header className="teacher-mast"><Logo /><span>Instructor workspace</span></header>
     <section className="teacher-profile" aria-label="Instructor profile">
       <div className="teacher-monogram" aria-hidden="true">{instructor.fullName.split(" ").map(part => part[0]).join("")}</div>
       <div><p className="teacher-role">Instructor profile</p><h1>{instructor.fullName}</h1><p>{instructor.bio}</p>

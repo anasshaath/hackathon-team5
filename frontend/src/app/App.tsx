@@ -1,6 +1,7 @@
 import { BrowserRouter } from "react-router";
 import { AppRoutes } from "./routes";
 
+// Each page owns its layout: the home page is full width, other pages wrap themselves in a container.
 export function App() {
-  return <BrowserRouter><main className="mx-auto max-w-5xl p-8"><AppRoutes /></main></BrowserRouter>;
+  return <BrowserRouter><AppRoutes /></BrowserRouter>;
 }

@@ -10,8 +10,6 @@
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
 .teacher-mast { padding-bottom: 1.3rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
-.teacher-mast strong { font-size: 1.4rem; font-weight: 850; letter-spacing: -.06em; color: var(--ink); }
-.teacher-mast strong span { color: var(--violet); }
 .teacher-profile { margin: 2rem 0 2.5rem; display: flex; align-items: center; gap: 1.5rem; padding: clamp(1.3rem,4vw,3rem); border-radius: 1.25rem; color: white; background: linear-gradient(115deg,#201b3e,#36285e); }
 .teacher-monogram { display: grid; place-items: center; flex: none; width: 5rem; aspect-ratio: 1; border-radius: 50%; background: #b8e8d0; color: var(--ink); font: italic 2rem Georgia, serif; }
 .teacher-profile h1 { font-size: clamp(2rem,5vw,3rem); letter-spacing: -.045em; line-height: 1.15; font-weight: 650; margin: .3rem 0 .6rem; }

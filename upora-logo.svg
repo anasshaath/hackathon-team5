@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+  <title id="title">UPORA — Learning, Unlocked</title>
+  <desc id="desc">UPORA logo with a geometric U symbol in violet and coral gradients, a small sparkle, and the wordmark UPORA.</desc>
+  <defs>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#5632D8"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF8A55"/>
+      <stop offset="100%" stop-color="#F45B45"/>
+    </linearGradient>
+    <linearGradient id="blend" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7657F6"/>
+      <stop offset="55%" stop-color="#A34CEB"/>
+      <stop offset="100%" stop-color="#FF6B4A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Standalone geometric U mark -->
+  <g id="upora-lockup">
+  <g transform="translate(42 35)">
+    <!-- Left rising arm -->
+    <path d="M30 55 Q30 28 57 28 Q84 28 84 55 L84 125 Q84 157 116 174
+             Q91 203 61 185 Q30 167 30 130 Z" fill="url(#violet)"/>
+    <!-- Right rising arm -->
+    <path d="M178 55 Q178 28 205 28 Q232 28 232 55 L232 130
+             Q232 167 201 185 Q171 203 146 174 Q178 157 178 125 Z" fill="url(#coral)"/>
+    <!-- Inner bridge / open-book-like flow -->
+    <path d="M84 125 Q84 157 116 174 Q148 157 148 125 L148 101
+             Q148 83 163 72 L178 61 L178 125
+             Q178 167 146 188 Q131 198 116 198 Q101 198 86 188
+             Q54 167 54 125 L54 61 L69 72 Q84 83 84 101 Z"
+          fill="url(#blend)" opacity="0.98"/>
+    <!-- Small highlight to create a clear open center -->
+    <path d="M84 101 Q84 83 69 72 L54 61 L54 125 Q54 155 75 174
+             Q84 158 84 139 Z" fill="#7657F6" opacity="0.92"/>
+    <!-- Spark / discovery motif -->
+    <path d="M132 0 C137 16 143 22 159 27 C143 32 137 38 132 54
+             C127 38 121 32 105 27 C121 22 127 16 132 0 Z"
+          fill="#FF8A35"/>
+    <circle cx="168" cy="20" r="4" fill="#FFB36B"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g fill="currentColor">
+    <text x="330" y="158" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif"
+          font-size="104" font-weight="800" letter-spacing="-5">UPORA</text>
+    <text x="338" y="211" font-family="Inter, Arial, sans-serif"
+          font-size="23" font-weight="600" letter-spacing="7.2">LEARNING, UNLOCKED.</text>
+  </g>
+  </g>
+</svg>
