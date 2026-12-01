@@ -7,7 +7,9 @@
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "db:generate": "prisma generate",
-    "predev": "prisma generate"
+    "predev": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status"
   },
   "dependencies": {
     "express": "^5",
