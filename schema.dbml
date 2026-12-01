@@ -1,0 +1,66 @@
+Enum user_role {
+  student
+  instructor
+  admin
+}
+
+Table users {
+  id int [pk, increment]
+  full_name varchar [not null]
+  email varchar [not null, unique]
+  password_hash varchar [not null]
+  role user_role [not null, default: 'student']
+  phone varchar
+  avatar_url varchar
+  bio text
+  created_at timestamp [default: `now()`]
+}
+
+Table categories {
+  id int [pk, increment]
+  name varchar [not null, unique]
+}
+
+Table courses {
+  id int [pk, increment]
+  instructor_id int [not null, ref: > users.id]
+  category_id int [ref: > categories.id]
+  title varchar [not null]
+  description text
+  image_url varchar
+  is_published boolean [not null, default: false]
+  created_at timestamp [default: `now()`]
+}
+
+Table sections {
+  id int [pk, increment]
+  course_id int [not null, ref: > courses.id]
+  title varchar [not null]
+  pdf_url varchar [not null]
+  position int [not null]
+
+  indexes {
+    (course_id, position) [unique]
+  }
+}
+
+Table enrollments {
+  id int [pk, increment]
+  student_id int [not null, ref: > users.id]
+  course_id int [not null, ref: > courses.id]
+  enrolled_at timestamp [default: `now()`]
+
+  indexes {
+    (student_id, course_id) [unique]
+  }
+}
+
+Table section_progress {
+  student_id int [not null, ref: > users.id]
+  section_id int [not null, ref: > sections.id]
+  completed_at timestamp [default: `now()`]
+
+  indexes {
+    (student_id, section_id) [pk]
+  }
+}
