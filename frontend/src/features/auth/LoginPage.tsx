@@ -7,6 +7,8 @@ import { ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
+import { RoleSelector, type AccountKind } from "./RoleSelector";
+import { RoleMismatchError } from "./auth.errors";
 import { homeForRole } from "./auth.routes";
 import { fieldsFromApi, validateLogin, type FieldErrors } from "./auth.validation";
 
@@ -14,6 +16,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<AccountKind>("student");
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -37,10 +40,14 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await login({ email: values.email.trim(), password: values.password });
+      const user = await login({ email: values.email.trim(), password: values.password }, kind);
       navigate(homeForRole(user.role), { replace: true });
     } catch (error) {
-      if (error instanceof ApiRequestError && error.code === "VALIDATION_ERROR") {
+      if (error instanceof RoleMismatchError) {
+        const actual = error.actual === "instructor" ? "an instructor" : "a student";
+        const other = error.actual === "instructor" ? "Instructor" : "Student";
+        setFormError(`This is ${actual} account. Choose “${other}” above and log in again.`);
+      } else if (error instanceof ApiRequestError && error.code === "VALIDATION_ERROR") {
         setErrors(fieldsFromApi(error.fields));
         setFormError("Please check your details.");
       } else if (error instanceof ApiRequestError && (error.status === 401 || error.code === "INVALID_CREDENTIALS")) {
@@ -59,7 +66,7 @@ export function LoginPage() {
     <AuthShell
       pageTitle="Log in · UPORA"
       title="Log in"
-      intro="Welcome back. Log in to continue learning."
+      intro="Welcome back. Choose how you use UPORA, then log in."
       footer={
         <>
           New to UPORA?{" "}
@@ -73,6 +80,7 @@ export function LoginPage() {
             {formError}
           </p>
         )}
+        <RoleSelector legend="I am a" value={kind} onChange={setKind} />
         <FormField label="Email" type="email" name="email" autoComplete="email" inputMode="email"
           value={values.email} onChange={set("email")} error={errors.email} />
         <FormField label="Password" type="password" name="password" autoComplete="current-password"

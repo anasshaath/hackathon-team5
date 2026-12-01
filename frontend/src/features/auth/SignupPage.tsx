@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/app/providers/AuthProvider";
-import { buttonPrimary, drawnLink } from "@/components/layout/page-layout";
+import { buttonPrimary, buttonSecondary, drawnLink } from "@/components/layout/page-layout";
 import { ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AuthShell } from "./AuthShell";
 import { FormField } from "./FormField";
+import { RoleSelector, type AccountKind } from "./RoleSelector";
 import { homeForRole } from "./auth.routes";
 import { fieldsFromApi, validateRegister, type FieldErrors } from "./auth.validation";
 
@@ -16,6 +17,7 @@ export function SignupPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<AccountKind>("student");
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -76,7 +78,24 @@ export function SignupPage() {
         </>
       }
     >
-      <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-4 flex flex-col gap-4">
+      <div className="mt-4">
+        <RoleSelector legend="I want to join as a" value={kind} onChange={setKind} />
+      </div>
+      {kind === "instructor" ? (
+        // The API creates every new account as a student; instructor accounts are provisioned by the UPORA team.
+        <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5" role="status">
+          <p className="font-bold">Instructor accounts are created by the UPORA team.</p>
+          <p className="leading-relaxed text-upora-read">
+            Instructors can’t sign up on their own yet. If you already have an instructor account, log in with it.
+            You can also create a student account to browse and take courses.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/login" className={buttonPrimary}>Log in as an instructor</Link>
+            <button type="button" onClick={() => setKind("student")} className={buttonSecondary}>Sign up as a student</button>
+          </div>
+        </div>
+      ) : (
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {formError && (
           <p role="alert" className="rounded-[10px] border border-upora-coral-700 bg-upora-coral-50 px-4 py-3 font-semibold text-upora-coral-700">
             {formError}
@@ -98,6 +117,7 @@ export function SignupPage() {
           {submitting ? "Creating account…" : <>Sign up <ArrowRight className="size-4" aria-hidden /></>}
         </button>
       </form>
+      )}
     </AuthShell>
   );
 }
